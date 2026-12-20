@@ -79,6 +79,7 @@
   --color-bubble-in: var(--bubble-in);
   --color-bubble-out: var(--bubble-out);
   --color-tick-read: var(--tick-read);
+  --color-chip: var(--chip);
   --shadow-bubble: 0 1px 0.5px oklch(0 0 0 / 0.25);
   --font-sans: "Segoe UI", "Helvetica Neue", Helvetica, Roboto, Arial, sans-serif;
 }
@@ -86,31 +87,32 @@
 :root {
   color-scheme: dark;
   --radius: 0.5rem;
-  /* WhatsApp dark palette */
-  --panel: oklch(0.2153 0.0187 235.13);
-  --surface: oklch(0.2851 0.0209 234.05);
-  --canvas: oklch(0.1854 0.0182 238.21);
-  --field: oklch(0.3351 0.0253 234.86);
-  --bubble-in: oklch(0.2851 0.0209 234.05);
-  --bubble-out: oklch(0.4237 0.0803 174.41);
+  /* WhatsApp for Android dark palette (sampled from the owner's screenshots) */
+  --panel: oklch(0.1687 0.0126 237.70);
+  --surface: oklch(0.2676 0.0125 232.96);
+  --canvas: oklch(0.1687 0.0126 237.70);
+  --field: oklch(0.2735 0.0103 242.07);
+  --bubble-in: oklch(0.2676 0.0125 232.96);
+  --bubble-out: oklch(0.3770 0.0699 163.42);
+  --chip: oklch(0.2047 0.0121 237.38);
   --tick-read: oklch(0.7549 0.1170 229.73);
   --background: var(--canvas);
-  --foreground: oklch(0.9436 0.0051 228.82);
+  --foreground: oklch(0.9789 0.0029 264.54);
   --card: var(--surface);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.3036 0.0226 230.04);
+  --popover: oklch(0.2676 0.0125 232.96);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.6509 0.1283 170.43);
+  --primary: oklch(0.7102 0.1817 151.18);
   --primary-foreground: var(--panel);
   --secondary: var(--field);
   --secondary-foreground: var(--foreground);
   --muted: var(--surface);
-  --muted-foreground: oklch(0.6637 0.0236 235.20);
-  --accent: oklch(0.2456 0.0195 239.11);
+  --muted-foreground: oklch(0.6646 0.0110 228.97);
+  --accent: oklch(0.3169 0.0110 236.95);
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.6727 0.1830 16.77);
   --destructive-foreground: var(--panel);
-  --border: oklch(0.2900 0.0198 236.29);
+  --border: oklch(0.2735 0.0103 242.07);
   --input: var(--field);
   --ring: var(--primary);
   --chart-1: var(--primary);
@@ -143,8 +145,8 @@
 
 @utility bg-doodle {
   background-color: var(--canvas);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='white' stroke-opacity='0.045' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='30' cy='32' r='11'/%3E%3Cpath d='M25 35c3 3 7 3 10 0'/%3E%3Cpath d='M82 22h24a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H94l-6 6v-6h-6a4 4 0 0 1-4-4V26a4 4 0 0 1 4-4z'/%3E%3Cpath d='M165 20l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3Cpath d='M22 96c0-7 5-12 11-12s11 5 11 12c0 8-11 18-11 18S22 104 22 96z'/%3E%3Cpath d='M92 112V88l14-4v22'/%3E%3Ccircle cx='88' cy='112' r='4'/%3E%3Ccircle cx='102' cy='106' r='4'/%3E%3Crect x='152' y='88' width='26' height='18' rx='4'/%3E%3Ccircle cx='165' cy='97' r='4'/%3E%3Cpath d='M44 160H18m8-8-8 8 8 8'/%3E%3Ccircle cx='98' cy='160' r='11'/%3E%3Cpath d='M98 154v12m-6-6h12'/%3E%3Cpath d='M152 150c8-6 22-2 22 9 0 9-10 14-18 11l-7 3 2-7c-5-5-4-12 1-16z'/%3E%3Cpath d='M52 200l10 10m0-10-10 10'/%3E%3Cpath d='M120 208a13 13 0 0 1 26 0z'/%3E%3C/svg%3E");
-  background-size: 220px 220px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='white' stroke-opacity='0.1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='30' cy='32' r='11'/%3E%3Cpath d='M25 35c3 3 7 3 10 0'/%3E%3Cpath d='M82 22h24a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H94l-6 6v-6h-6a4 4 0 0 1-4-4V26a4 4 0 0 1 4-4z'/%3E%3Cpath d='M165 20l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3Cpath d='M22 96c0-7 5-12 11-12s11 5 11 12c0 8-11 18-11 18S22 104 22 96z'/%3E%3Cpath d='M92 112V88l14-4v22'/%3E%3Ccircle cx='88' cy='112' r='4'/%3E%3Ccircle cx='102' cy='106' r='4'/%3E%3Crect x='152' y='88' width='26' height='18' rx='4'/%3E%3Ccircle cx='165' cy='97' r='4'/%3E%3Cpath d='M44 160H18m8-8-8 8 8 8'/%3E%3Ccircle cx='98' cy='160' r='11'/%3E%3Cpath d='M98 154v12m-6-6h12'/%3E%3Cpath d='M152 150c8-6 22-2 22 9 0 9-10 14-18 11l-7 3 2-7c-5-5-4-12 1-16z'/%3E%3Cpath d='M52 200l10 10m0-10-10 10'/%3E%3Cpath d='M120 208a13 13 0 0 1 26 0z'/%3E%3C/svg%3E");
+  background-size: 176px 176px;
 }
 
 @utility scrollbar-slim {

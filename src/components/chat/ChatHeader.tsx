@@ -12,7 +12,7 @@ interface ChatHeaderProps {
 }
 
 const iconButton =
-  "flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-field hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+  "flex size-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
 export function ChatHeader({ chat, seenEnabled, onBack, onToggleSeen }: ChatHeaderProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -37,12 +37,12 @@ export function ChatHeader({ chat, seenEnabled, onBack, onToggleSeen }: ChatHead
 
   const seenLabel = `Seen: ${seenEnabled ? "ON" : "OFF"}`;
   const pillClass = cn(
-    "shrink-0 rounded-full border border-border bg-field/60 px-2 py-1 text-[11px] leading-none font-medium tracking-wide",
+    "shrink-0 rounded-full bg-surface px-2.5 py-1.5 text-[11px] leading-none font-medium tracking-wide",
     seenEnabled ? "text-primary" : "text-muted-foreground",
   );
 
   return (
-    <header className="flex h-15 shrink-0 items-center gap-1.5 border-b border-border bg-surface pr-1.5 pl-1 md:gap-3 md:pr-3 md:pl-4">
+    <header className="flex h-15 shrink-0 items-center gap-1.5 border-b border-border/70 bg-panel pr-1.5 pl-1 md:gap-3 md:pr-3 md:pl-4">
       <button
         type="button"
         onClick={onBack}
@@ -53,7 +53,9 @@ export function ChatHeader({ chat, seenEnabled, onBack, onToggleSeen }: ChatHead
       </button>
       <ChatAvatar name={chat.name} src={chat.avatarUrl} />
       <div className="min-w-0 flex-1">
-        <h2 className="truncate text-base leading-5 font-medium text-foreground">{chat.name}</h2>
+        <h2 className="truncate text-[17px] leading-5.5 font-medium text-foreground">
+          {chat.name}
+        </h2>
         <p className="flex items-center gap-1.5 text-[11.5px] leading-4 text-muted-foreground md:text-xs">
           <span className="truncate">{chat.phone}</span>
           <span
@@ -71,7 +73,7 @@ export function ChatHeader({ chat, seenEnabled, onBack, onToggleSeen }: ChatHead
           type="button"
           onClick={onToggleSeen}
           aria-pressed={seenEnabled}
-          className={cn(pillClass, "transition-colors hover:bg-field")}
+          className={cn(pillClass, "transition-colors hover:bg-accent")}
         >
           {seenLabel}
         </button>

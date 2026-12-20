@@ -51,7 +51,7 @@ function Meta({ message, tone }: { message: Message; tone: "bubble" | "overlay" 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 text-[11px] leading-none whitespace-nowrap",
+        "inline-flex items-center gap-1 text-[11.5px] leading-none whitespace-nowrap",
         tone === "overlay"
           ? "text-foreground/90"
           : message.fromMe
@@ -124,7 +124,7 @@ export function MessageBubble({
       <DropdownMenuTrigger
         aria-label="Message options"
         className={cn(
-          "absolute top-1 right-1 z-10 flex size-6 items-center justify-center rounded-full text-foreground/70 transition-opacity outline-hidden focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring opacity-0 group-hover/msg:opacity-100 data-[state=open]:opacity-100",
+          "absolute top-1.5 right-1.5 z-10 flex size-6 items-center justify-center rounded-full text-foreground/70 transition-opacity outline-hidden focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring opacity-0 group-hover/msg:opacity-100 data-[state=open]:opacity-100",
           sticker || mediaOnly
             ? "bg-canvas/60"
             : fromMe
@@ -180,14 +180,14 @@ export function MessageBubble({
     <button
       type="button"
       onClick={() => message.quoted && onJumpTo(message.quoted.id)}
-      className="mb-1 flex w-full min-w-40 items-stretch overflow-hidden rounded-md bg-canvas/35 text-left"
+      className="mb-1 flex w-full min-w-40 items-stretch overflow-hidden rounded-xl bg-canvas/25 text-left"
     >
       <span aria-hidden className="w-1 shrink-0 bg-primary" />
-      <span className="min-w-0 flex-1 px-2 py-1.5">
-        <span className="block truncate text-[12.5px] leading-4 font-medium text-primary">
+      <span className="min-w-0 flex-1 px-2.5 py-1.5">
+        <span className="block truncate text-sm leading-5 font-medium text-primary">
           {message.quoted.senderName}
         </span>
-        <span className="line-clamp-2 text-[13px] leading-4.5 text-foreground/70">
+        <span className="line-clamp-2 text-sm leading-5 text-foreground/65">
           {message.quoted.text}
         </span>
       </span>
@@ -200,7 +200,7 @@ export function MessageBubble({
   const textBlock = (text: string, dim: boolean) => (
     <p
       className={cn(
-        "relative px-1 pb-0.5 text-[14.2px] leading-[19px] wrap-anywhere whitespace-pre-wrap",
+        "relative px-1.5 pb-0.5 text-base leading-[22px] wrap-anywhere whitespace-pre-wrap md:text-[14.5px] md:leading-5",
         dim && "text-foreground/60 italic",
       )}
     >
@@ -209,7 +209,7 @@ export function MessageBubble({
       <span aria-hidden className="invisible inline-block h-0 pl-2.5 align-bottom">
         <Meta message={message} tone="bubble" />
       </span>
-      <span className="absolute right-0 -bottom-0.5">
+      <span className="absolute right-1 -bottom-0.5">
         <Meta message={message} tone="bubble" />
       </span>
     </p>
@@ -234,7 +234,7 @@ export function MessageBubble({
     body = (
       <div
         className={cn(
-          "relative rounded-lg p-1.5 shadow-bubble",
+          "relative rounded-[18px] px-1.5 py-1.5 shadow-bubble",
           fromMe ? "bg-bubble-out" : "bg-bubble-in",
           showTail && (fromMe ? "rounded-tr-none" : "rounded-tl-none"),
         )}
@@ -243,7 +243,7 @@ export function MessageBubble({
         {menu}
         {quote}
         {hasMedia && (
-          <div className="relative mb-1 overflow-hidden rounded-md last:mb-0">
+          <div className="relative mb-1 overflow-hidden rounded-xl last:mb-0">
             {kind === "video" ? (
               <video src={message.mediaUrl} controls className="max-h-80 w-full max-w-xs" />
             ) : (
@@ -254,14 +254,14 @@ export function MessageBubble({
               />
             )}
             {mediaOnly && (
-              <span className="absolute right-1 bottom-1 rounded-full bg-canvas/70 px-1.5 py-1">
+              <span className="absolute right-1.5 bottom-1.5 rounded-full bg-canvas/70 px-2 py-1">
                 <Meta message={message} tone="overlay" />
               </span>
             )}
           </div>
         )}
         {kind === "document" && (
-          <div className="mb-1 flex items-center gap-2 rounded-md bg-canvas/35 px-2.5 py-2">
+          <div className="mb-1 flex items-center gap-2 rounded-xl bg-canvas/25 px-2.5 py-2">
             <FileText className="size-6 shrink-0 text-muted-foreground" />
             {message.mediaUrl ? (
               <a

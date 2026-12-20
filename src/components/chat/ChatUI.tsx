@@ -168,7 +168,7 @@ export function ChatUI({
       <section
         aria-label={shownChat ? `Chat with ${shownChat.name}` : "Chat"}
         className={cn(
-          "absolute inset-0 z-20 flex min-w-0 flex-col bg-canvas md:static md:flex-1",
+          "bg-doodle absolute inset-0 z-20 flex min-w-0 flex-col md:static md:flex-1",
           slide,
           !activeChat && "max-md:invisible max-md:translate-x-full",
         )}
@@ -187,12 +187,12 @@ export function ChatUI({
                 const el = e.currentTarget;
                 stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
               }}
-              className="scrollbar-slim bg-doodle min-h-0 flex-1 overflow-y-auto overscroll-contain"
+              className="scrollbar-slim min-h-0 flex-1 overflow-y-auto overscroll-contain"
             >
               {/* justify-end keeps a short conversation next to the message bar. */}
               <div
                 ref={contentRef}
-                className="flex min-h-full flex-col justify-end px-3 pt-1 pb-3 md:px-[7%]"
+                className="flex min-h-full flex-col justify-end px-3 pt-1 pb-2 md:px-[7%]"
               >
                 {thread.map((message, i) => {
                   const prev = thread[i - 1];
@@ -202,7 +202,7 @@ export function ChatUI({
                       {newDay && (
                         <div
                           suppressHydrationWarning
-                          className="mt-3 self-center rounded-lg bg-surface px-3 py-1.5 text-xs text-muted-foreground shadow-bubble"
+                          className="mt-3 mb-1 self-center rounded-full bg-chip px-3.5 py-1.5 text-[12.5px] font-medium text-muted-foreground"
                         >
                           {formatDayLabel(message.timestamp)}
                         </div>
@@ -236,7 +236,7 @@ export function ChatUI({
             />
           </>
         ) : (
-          <div className="bg-doodle flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
             <span className="flex size-16 items-center justify-center rounded-full bg-surface text-muted-foreground">
               <MessagesSquare className="size-7" />
             </span>

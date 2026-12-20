@@ -44,26 +44,14 @@ export function ChatSidebar({
   };
 
   return (
-    <div className="flex h-full flex-col bg-panel">
-      <div className="flex h-15 shrink-0 items-center justify-between pr-2 pl-4">
-        <h1 className="text-[22px] font-bold tracking-tight text-foreground">Chats</h1>
-        <button
-          type="button"
-          onClick={() => setNewChatOpen((v) => !v)}
-          aria-label="New chat"
-          aria-expanded={newChatOpen}
-          className={cn(
-            "flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-surface hover:text-foreground",
-            newChatOpen && "bg-surface text-primary",
-          )}
-        >
-          <MessageSquarePlus className="size-5" />
-        </button>
+    <div className="relative flex h-full flex-col bg-panel">
+      <div className="flex h-16 shrink-0 items-center px-4">
+        <h1 className="text-[26px] font-bold tracking-tight text-foreground">Chats</h1>
       </div>
 
       {newChatOpen && (
         <form
-          className="flex shrink-0 items-center gap-2 px-3 pb-2"
+          className="flex shrink-0 items-center gap-2 px-3 pb-3"
           onSubmit={(e) => {
             e.preventDefault();
             startChat(phone);
@@ -76,28 +64,28 @@ export function ChatSidebar({
             onChange={(e) => setPhone(e.target.value)}
             placeholder="Phone number"
             aria-label="Phone number"
-            className="h-9 min-w-0 flex-1 rounded-full bg-surface px-4 text-sm text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-primary/60"
+            className="h-11 min-w-0 flex-1 rounded-full bg-field px-4 text-base text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-primary/60"
           />
           <button
             type="submit"
             disabled={!phone.trim()}
-            className="h-9 shrink-0 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition-opacity disabled:opacity-40"
+            className="h-11 shrink-0 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-40"
           >
             Start chat
           </button>
         </form>
       )}
 
-      <div className="shrink-0 px-3 pb-2">
-        <label className="flex h-9 items-center gap-3 rounded-full bg-surface px-3.5 focus-within:ring-1 focus-within:ring-primary/60">
-          <Search className="size-4 shrink-0 text-muted-foreground" />
+      <div className="shrink-0 px-3 pb-3">
+        <label className="flex h-12 items-center gap-3 rounded-full bg-field px-4 focus-within:ring-1 focus-within:ring-primary/60">
+          <Search className="size-5 shrink-0 text-muted-foreground" />
           <input
             type="search"
             value={query}
             onChange={(e) => updateQuery(e.target.value)}
             placeholder="Search or start a new chat"
             aria-label="Search contacts"
-            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+            className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
@@ -112,7 +100,7 @@ export function ChatSidebar({
         </label>
       </div>
 
-      <ul className="scrollbar-slim min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+      <ul className="scrollbar-slim min-h-0 flex-1 overflow-y-auto overscroll-contain pb-24">
         {visible.map((chat) => (
           <li key={chat.id}>
             <button
@@ -120,13 +108,15 @@ export function ChatSidebar({
               onClick={() => onSelectChat(chat.id)}
               aria-current={chat.id === activeChatId ? "true" : undefined}
               className={cn(
-                "flex w-full items-center gap-3 pl-3 text-left transition-colors hover:bg-surface",
+                "flex w-full items-center gap-3.5 pl-3 text-left transition-colors hover:bg-surface/60",
                 chat.id === activeChatId && "md:bg-field md:hover:bg-field",
               )}
             >
-              <ChatAvatar name={chat.name} src={chat.avatarUrl} className="size-12 text-lg" />
-              <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 border-b border-border py-3 pr-3">
-                <span className="truncate text-base leading-5 text-foreground">{chat.name}</span>
+              <ChatAvatar name={chat.name} src={chat.avatarUrl} className="size-13 text-xl" />
+              <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 py-3.5 pr-4">
+                <span className="truncate text-[17px] leading-5.5 font-medium text-foreground">
+                  {chat.name}
+                </span>
                 <span
                   suppressHydrationWarning
                   className={cn(
@@ -136,7 +126,7 @@ export function ChatSidebar({
                 >
                   {chat.lastMessageAt ? formatListTime(chat.lastMessageAt) : ""}
                 </span>
-                <span className="truncate text-sm leading-5 text-muted-foreground">
+                <span className="truncate text-[15px] leading-5 text-muted-foreground">
                   {chat.lastMessage ?? chat.phone}
                 </span>
                 {chat.unreadCount ? (
@@ -165,6 +155,16 @@ export function ChatSidebar({
           </li>
         )}
       </ul>
+
+      <button
+        type="button"
+        onClick={() => setNewChatOpen((v) => !v)}
+        aria-label="New chat"
+        aria-expanded={newChatOpen}
+        className="absolute right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg transition-transform hover:brightness-110 active:scale-95"
+      >
+        <MessageSquarePlus className="size-6" />
+      </button>
     </div>
   );
 }

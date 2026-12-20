@@ -59,97 +59,99 @@ export function Composer({
   };
 
   return (
-    <div className="shrink-0 bg-surface pb-[env(safe-area-inset-bottom)]">
-      {context && (
-        <div className="flex items-center gap-2 px-2 pt-2 md:px-4" data-testid="composer-context">
-          <div className="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-lg bg-canvas/50">
-            <span aria-hidden className="w-1 shrink-0 bg-primary" />
-            <div className="min-w-0 flex-1 px-3 py-1.5">
-              <p className="flex items-center gap-1.5 truncate text-[13px] leading-4.5 font-medium text-primary">
-                {editing ? (
-                  <>
-                    <Pencil className="size-3" /> Edit message
-                  </>
-                ) : context.fromMe ? (
-                  "You"
-                ) : (
-                  contactName
-                )}
-              </p>
-              <p className="truncate text-[13px] leading-4.5 text-muted-foreground">
-                {messageSnippet(context)}
-              </p>
+    <form
+      className="flex shrink-0 items-end gap-1.5 px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:px-[7%]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <div className="min-w-0 flex-1 rounded-[26px] bg-surface shadow-bubble">
+        {context && (
+          <div className="p-1.5 pb-0" data-testid="composer-context">
+            <div className="flex items-stretch overflow-hidden rounded-[20px] bg-canvas/40">
+              <span aria-hidden className="w-1 shrink-0 bg-primary" />
+              <div className="min-w-0 flex-1 px-3 py-2">
+                <p className="flex items-center gap-1.5 truncate text-sm leading-5 font-medium text-primary">
+                  {editing ? (
+                    <>
+                      <Pencil className="size-3" /> Edit message
+                    </>
+                  ) : context.fromMe ? (
+                    "You"
+                  ) : (
+                    contactName
+                  )}
+                </p>
+                <p className="truncate text-sm leading-5 text-muted-foreground">
+                  {messageSnippet(context)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={cancel}
+                aria-label={editing ? "Cancel edit" : "Cancel reply"}
+                className="m-1 flex size-8 shrink-0 items-center justify-center self-start rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="size-4.5" />
+              </button>
             </div>
           </div>
+        )}
+        <div className="flex items-end">
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            hidden
+            aria-label="Attach files"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              if (files.length > 0) onAttach(files);
+              e.target.value = "";
+            }}
+          />
           <button
             type="button"
-            onClick={cancel}
-            aria-label={editing ? "Cancel edit" : "Cancel reply"}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-field hover:text-foreground"
+            onClick={() => fileRef.current?.click()}
+            aria-label="Attach"
+            disabled={Boolean(editing)}
+            className="m-1 flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
           >
-            <X className="size-5" />
+            <Plus className="size-6" />
           </button>
+          <textarea
+            ref={inputRef}
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && enterSends && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                submit();
+              } else if (e.key === "Escape" && context) {
+                cancel();
+              }
+            }}
+            placeholder="Message"
+            aria-label="Message"
+            className="scrollbar-slim min-h-12 min-w-0 flex-1 resize-none bg-transparent py-3 pr-4 text-[17px] leading-6 text-foreground caret-primary outline-hidden placeholder:text-muted-foreground md:text-[15px]"
+          />
         </div>
-      )}
-      <form
-        className="flex items-end gap-1.5 px-2 py-2 md:px-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
+      </div>
+      <button
+        type="submit"
+        aria-label={editing ? "Save edit" : "Send"}
+        disabled={!canSend}
+        // Keep the keyboard open on phones when the button is tapped.
+        onPointerDown={(e) => e.preventDefault()}
+        className={cn(
+          "flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-bubble transition-[filter,transform] active:scale-95",
+          !canSend && "brightness-75 saturate-50",
+        )}
       >
-        <input
-          ref={fileRef}
-          type="file"
-          multiple
-          hidden
-          aria-label="Attach files"
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            if (files.length > 0) onAttach(files);
-            e.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          aria-label="Attach"
-          disabled={Boolean(editing)}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-field hover:text-foreground disabled:opacity-40"
-        >
-          <Plus className="size-6" />
-        </button>
-        <textarea
-          ref={inputRef}
-          rows={1}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && enterSends && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              submit();
-            } else if (e.key === "Escape" && context) {
-              cancel();
-            }
-          }}
-          placeholder="Type a message"
-          aria-label="Message"
-          className="scrollbar-slim min-h-10 min-w-0 flex-1 resize-none rounded-[20px] bg-field px-4 py-2.5 text-[15px] leading-5 text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-primary/50"
-        />
-        <button
-          type="submit"
-          aria-label={editing ? "Save edit" : "Send"}
-          disabled={!canSend}
-          // Keep the keyboard open on phones when the button is tapped.
-          onPointerDown={(e) => e.preventDefault()}
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[opacity,transform] active:scale-95",
-            !canSend && "opacity-40",
-          )}
-        >
-          <SendHorizontal className="size-5" />
-        </button>
-      </form>
-    </div>
+        <SendHorizontal className="size-5.5" />
+      </button>
+    </form>
   );
 }
