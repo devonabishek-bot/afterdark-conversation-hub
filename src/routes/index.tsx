@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChatUI } from "@/components/chat/ChatUI";
 import { messageSnippet } from "@/components/chat/format";
-import { createSampleData } from "@/components/chat/sample-data";
+import { createSampleData, SAMPLE_CONTACTS, SAMPLE_STICKERS } from "@/components/chat/sample-data";
 import type { Chat, Message, MessageKind } from "@/components/chat/types";
 
 // The home route ships no og:image, so serve-time hosting can inject the
@@ -130,10 +130,16 @@ function Index() {
       onEditMessage={(id, text) => patch(id, (m) => ({ ...m, text, edited: true }))}
       onDeleteMessage={(id) => patch(id, (m) => ({ ...m, deleted: true }))}
       onSearchContacts={() => {}}
+      contacts={SAMPLE_CONTACTS}
+      stickers={SAMPLE_STICKERS}
+      onSendSticker={(chatId, sticker, replyToId) =>
+        append(chatId, replyToId, [{ kind: "sticker", mediaUrl: sticker.url }])
+      }
       onStartNewChat={(phone) => {
         const existing = chats.find((c) => c.phone === phone);
         const id = existing?.id ?? `new-${nextId.current++}`;
-        if (!existing) setChats((prev) => [{ id, name: phone, phone }, ...prev]);
+        const name = SAMPLE_CONTACTS.find((c) => c.phone === phone)?.name ?? phone;
+        if (!existing) setChats((prev) => [{ id, name, phone }, ...prev]);
         setActiveChatId(id);
       }}
     />

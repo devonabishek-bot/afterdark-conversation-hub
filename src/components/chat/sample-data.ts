@@ -1,9 +1,32 @@
-import type { Chat, Message } from "./types";
+import type { Chat, Contact, Message, Sticker } from "./types";
 
 // Preview-only sample content. Replace with real props from your own data source.
 
 const stickerSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'><circle cx='80' cy='80' r='66' fill='#ffd54a' stroke='#fff' stroke-width='8'/><circle cx='58' cy='66' r='9' fill='#3b2f1e'/><circle cx='102' cy='66' r='9' fill='#3b2f1e'/><path d='M48 94c14 26 50 26 64 0z' fill='#3b2f1e'/><path d='M60 104c12 8 28 8 40 0' stroke='#ff6b6b' stroke-width='8' stroke-linecap='round' fill='none'/></svg>`;
 const STICKER_URL = `data:image/svg+xml;utf8,${encodeURIComponent(stickerSvg)}`;
+
+const emojiSticker = (emoji: string) =>
+  `data:image/svg+xml;utf8,${encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'><defs><filter id='o' x='-20%' y='-20%' width='140%' height='140%'><feMorphology in='SourceAlpha' operator='dilate' radius='5' result='d'/><feFlood flood-color='white'/><feComposite in2='d' operator='in'/><feMerge><feMergeNode/><feMergeNode in='SourceGraphic'/></feMerge></filter></defs><text x='80' y='120' font-size='108' text-anchor='middle' filter='url(#o)'>${emoji}</text></svg>`,
+  )}`;
+
+export const SAMPLE_STICKERS: Sticker[] = [
+  { id: "smile", url: STICKER_URL, label: "smile" },
+  ...["😂", "🥰", "😎", "😭", "😡", "🤔", "🥳", "😴", "👍", "🙏", "❤️", "🔥", "🎉", "🐱", "🐶"].map(
+    (emoji): Sticker => ({ id: emoji, url: emojiSticker(emoji), label: emoji }),
+  ),
+];
+
+export const SAMPLE_CONTACTS: Contact[] = [
+  { id: "c-amma", name: "Amma ❤️", phone: "+94714120455" },
+  { id: "c-nimal", name: "Nimal Perera", phone: "+94771234567", about: "At the gym" },
+  { id: "c-kasun", name: "Kasun (Office)", phone: "+94702223344", about: "Available" },
+  { id: "c-dilani", name: "Dilani Fernando", phone: "+94765550101", about: "Busy" },
+  { id: "c-ruwan", name: "Ruwan Silva", phone: "+94718887766", about: "Hey there!" },
+  { id: "c-thaththa", name: "Thaththa", phone: "+94712345678" },
+  { id: "c-sanduni", name: "Sanduni Jayasuriya", phone: "+94759990022", about: "Sleeping 😴" },
+  { id: "c-malli", name: "Malli", phone: "+94773334455", about: "School" },
+];
 
 export function createSampleData(): { chats: Chat[]; messages: Message[] } {
   const at = (day: number, h: number, m: number) => new Date(2026, 11, day, h, m).getTime();

@@ -43,6 +43,20 @@ export interface Chat {
   unreadCount?: number;
 }
 
+export interface Contact {
+  id: string;
+  name: string;
+  phone: string;
+  avatarUrl?: string;
+  about?: string;
+}
+
+export interface Sticker {
+  id: string;
+  url: string;
+  label?: string;
+}
+
 export interface ChatUIProps {
   chats: Chat[];
   activeChatId: string | null;
@@ -60,5 +74,10 @@ export interface ChatUIProps {
   onDeleteMessage: (messageId: string) => void;
   onSearchContacts: (query: string) => void;
   onStartNewChat: (phone: string) => void;
+  /** People shown by the new-chat button. Defaults to the people in `chats`. */
+  contacts?: Contact[];
+  /** Stickers offered in the picker; the Stickers tab is hidden when empty. */
+  stickers?: Sticker[];
+  onSendSticker?: (chatId: string, sticker: Sticker, replyToId?: string) => void;
   onToggleSeen?: () => void;
 }

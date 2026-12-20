@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { MessageSquarePlus, Search, X } from "lucide-react";
+import { ArrowLeft, MessageSquarePlus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatAvatar } from "./ChatAvatar";
 import { formatListTime } from "./format";
-import type { Chat } from "./types";
+import type { Chat, Contact } from "./types";
 
 interface ChatSidebarProps {
   chats: Chat[];
+  contacts: Contact[];
   activeChatId: string | null;
   onSelectChat: (chatId: string) => void;
   onSearchContacts: (query: string) => void;
@@ -15,6 +16,7 @@ interface ChatSidebarProps {
 
 export function ChatSidebar({
   chats,
+  contacts,
   activeChatId,
   onSelectChat,
   onSearchContacts,
@@ -22,7 +24,7 @@ export function ChatSidebar({
 }: ChatSidebarProps) {
   const [query, setQuery] = useState("");
   const [newChatOpen, setNewChatOpen] = useState(false);
-  const [phone, setPhone] = useState("");
+  const [contactQuery, setContactQuery] = useState("");
 
   const q = query.trim().toLowerCase();
   const visible = q
@@ -38,43 +40,112 @@ export function ChatSidebar({
     const trimmed = value.trim();
     if (!trimmed) return;
     onStartNewChat(trimmed);
-    setPhone("");
+    setContactQuery("");
     setNewChatOpen(false);
     updateQuery("");
   };
+
+  if (newChatOpen) {
+    const cq = contactQuery.trim().toLowerCase();
+    const digits = cq.replace(/[^\d+]/g, "");
+    const people = contacts
+      .filter(
+        (c) =>
+          !cq || c.name.toLowerCase().includes(cq) || (digits !== "" && c.phone.includes(digits)),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const typedNumber = /^\+?\d{6,15}$/.test(digits) && !people.some((c) => c.phone === digits);
+
+    return (
+      <div className="flex h-full flex-col bg-panel" data-testid="contact-picker">
+        <div className="flex h-16 shrink-0 items-center gap-2 px-2">
+          <button
+            type="button"
+            onClick={() => {
+              setNewChatOpen(false);
+              setContactQuery("");
+            }}
+            aria-label="Back to chat list"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface"
+          >
+            <ArrowLeft className="size-5" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="truncate text-xl leading-6 font-semibold text-foreground">
+              Select contact
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              {contacts.length} {contacts.length === 1 ? "contact" : "contacts"}
+            </p>
+          </div>
+        </div>
+        <div className="shrink-0 px-3 pb-3">
+          <label className="flex h-12 items-center gap-3 rounded-full bg-field px-4 focus-within:ring-1 focus-within:ring-primary/60">
+            <Search className="size-5 shrink-0 text-muted-foreground" />
+            <input
+              type="search"
+              value={contactQuery}
+              onChange={(e) => {
+                setContactQuery(e.target.value);
+                onSearchContacts(e.target.value);
+              }}
+              placeholder="Search name or number"
+              aria-label="Search name or number"
+              className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-hidden placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+            />
+          </label>
+        </div>
+        <ul className="scrollbar-slim min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {typedNumber && (
+            <li>
+              <button
+                type="button"
+                onClick={() => startChat(digits)}
+                className="flex w-full items-center gap-3.5 px-3 py-2.5 text-left transition-colors hover:bg-surface/60"
+              >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <MessageSquarePlus className="size-5" />
+                </span>
+                <span className="min-w-0 truncate text-base text-foreground">
+                  Start chat with {digits}
+                </span>
+              </button>
+            </li>
+          )}
+          {people.map((contact) => (
+            <li key={contact.id}>
+              <button
+                type="button"
+                onClick={() => startChat(contact.phone)}
+                className="flex w-full items-center gap-3.5 px-3 py-2.5 text-left transition-colors hover:bg-surface/60"
+              >
+                <ChatAvatar name={contact.name} src={contact.avatarUrl} className="size-11" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-base leading-5.5 font-medium text-foreground">
+                    {contact.name}
+                  </span>
+                  <span className="block truncate text-sm leading-5 text-muted-foreground">
+                    {contact.about ?? contact.phone}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+          {people.length === 0 && !typedNumber && (
+            <li className="px-6 py-10 text-center text-sm text-muted-foreground">
+              No contacts found
+            </li>
+          )}
+        </ul>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex h-full flex-col bg-panel">
       <div className="flex h-16 shrink-0 items-center px-4">
         <h1 className="text-[26px] font-bold tracking-tight text-foreground">Chats</h1>
       </div>
-
-      {newChatOpen && (
-        <form
-          className="flex shrink-0 items-center gap-2 px-3 pb-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            startChat(phone);
-          }}
-        >
-          <input
-            type="tel"
-            autoFocus
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="Phone number"
-            aria-label="Phone number"
-            className="h-11 min-w-0 flex-1 rounded-full bg-field px-4 text-base text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-primary/60"
-          />
-          <button
-            type="submit"
-            disabled={!phone.trim()}
-            className="h-11 shrink-0 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-40"
-          >
-            Start chat
-          </button>
-        </form>
-      )}
 
       <div className="shrink-0 px-3 pb-3">
         <label className="flex h-12 items-center gap-3 rounded-full bg-field px-4 focus-within:ring-1 focus-within:ring-primary/60">
@@ -158,9 +229,8 @@ export function ChatSidebar({
 
       <button
         type="button"
-        onClick={() => setNewChatOpen((v) => !v)}
+        onClick={() => setNewChatOpen(true)}
         aria-label="New chat"
-        aria-expanded={newChatOpen}
         className="absolute right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg transition-transform hover:brightness-110 active:scale-95"
       >
         <MessageSquarePlus className="size-6" />

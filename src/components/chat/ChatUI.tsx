@@ -7,30 +7,63 @@ import { ChatSidebar } from "./ChatSidebar";
 import { Composer } from "./Composer";
 import { MessageBubble } from "./MessageBubble";
 import { daysAgo, formatDayLabel } from "./format";
-import type { Chat, ChatUIProps, Message } from "./types";
+import type { Chat, ChatUIProps, Message, Sticker } from "./types";
 
 /**
  * Pins the layout to the visible part of the screen, so the header and the
  * message bar stay in view when a phone keyboard opens (iOS does not shrink
  * the page for the keyboard on its own).
  */
+interface VirtualKeyboardLike extends EventTarget {
+  overlaysContent: boolean;
+  readonly boundingRect: DOMRect;
+}
+
 function useVisibleViewportStyle(): CSSProperties | undefined {
   const [style, setStyle] = useState<CSSProperties>();
 
   useEffect(() => {
     const vv = window.visualViewport;
-    if (!vv) return;
+    const keyboard = (navigator as Navigator & { virtualKeyboard?: VirtualKeyboardLike })
+      .virtualKeyboard;
+    // Ask the browser to report the keyboard's size instead of pushing the page
+    // up, which also covers fullscreen, where the screen is not resized at all.
+    if (keyboard) keyboard.overlaysContent = true;
+
     const sync = () => {
+      const keyboardHeight = keyboard?.boundingRect.height ?? 0;
       // Leave pinch-zoomed pages alone.
-      if (Math.abs(vv.scale - 1) > 0.01) return setStyle(undefined);
-      setStyle({ height: vv.height, transform: `translateY(${vv.offsetTop}px)` });
+      const zoomed = vv ? Math.abs(vv.scale - 1) > 0.01 : false;
+      if (zoomed || (!vv && keyboardHeight === 0)) return setStyle(undefined);
+      const visible = vv ? vv.height : window.innerHeight;
+      setStyle({
+        height: Math.max(visible - keyboardHeight, 200),
+        transform: `translateY(${vv?.offsetTop ?? 0}px)`,
+      });
     };
+    // The browser may still scroll the page to reveal the text field: undo it.
+    const pinPage = () => {
+      if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
+    };
+
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
     sync();
-    vv.addEventListener("resize", sync);
-    vv.addEventListener("scroll", sync);
+    vv?.addEventListener("resize", sync);
+    vv?.addEventListener("scroll", sync);
+    keyboard?.addEventListener("geometrychange", sync);
+    window.addEventListener("resize", sync);
+    window.addEventListener("scroll", pinPage);
+    document.addEventListener("fullscreenchange", sync);
     return () => {
-      vv.removeEventListener("resize", sync);
-      vv.removeEventListener("scroll", sync);
+      root.style.overflow = previousOverflow;
+      vv?.removeEventListener("resize", sync);
+      vv?.removeEventListener("scroll", sync);
+      keyboard?.removeEventListener("geometrychange", sync);
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("scroll", pinPage);
+      document.removeEventListener("fullscreenchange", sync);
     };
   }, []);
 
@@ -52,6 +85,9 @@ export function ChatUI({
   onSearchContacts,
   onStartNewChat,
   onToggleSeen,
+  contacts,
+  stickers,
+  onSendSticker,
 }: ChatUIProps) {
   const isMobile = useIsMobile();
   const viewportStyle = useVisibleViewportStyle();
@@ -61,6 +97,19 @@ export function ChatUI({
   const lastChatRef = useRef<Chat | null>(null);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
+  const [recentEmoji, setRecentEmoji] = useState<string[]>([]);
+
+  const people = useMemo(
+    () =>
+      contacts ??
+      chats.map((c) => ({
+        id: c.id,
+        name: c.name,
+        phone: c.phone,
+        ...(c.avatarUrl ? { avatarUrl: c.avatarUrl } : {}),
+      })),
+    [contacts, chats],
+  );
 
   const activeChat = chats.find((c) => c.id === activeChatId) ?? null;
   if (activeChat) lastChatRef.current = activeChat;
@@ -141,6 +190,12 @@ export function ChatUI({
     setReplyingTo(null);
   };
 
+  const handleSticker = (sticker: Sticker) => {
+    if (!activeChat || !onSendSticker) return;
+    onSendSticker(activeChat.id, sticker, replyingTo?.id);
+    setReplyingTo(null);
+  };
+
   const slide =
     "transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none";
 
@@ -158,6 +213,7 @@ export function ChatUI({
       >
         <ChatSidebar
           chats={chats}
+          contacts={people}
           activeChatId={activeChatId}
           onSelectChat={onSelectChat}
           onSearchContacts={onSearchContacts}
@@ -187,7 +243,7 @@ export function ChatUI({
                 const el = e.currentTarget;
                 stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
               }}
-              className="scrollbar-slim min-h-0 flex-1 overflow-y-auto overscroll-contain"
+              className="scrollbar-slim min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
             >
               {/* justify-end keeps a short conversation next to the message bar. */}
               <div
@@ -226,7 +282,13 @@ export function ChatUI({
             </div>
             <Composer
               key={shownChat.id}
-              enterSends={!isMobile}
+              isMobile={isMobile}
+              stickers={onSendSticker ? (stickers ?? []) : []}
+              recentEmoji={recentEmoji}
+              onUseEmoji={(emoji) =>
+                setRecentEmoji((prev) => [emoji, ...prev.filter((e) => e !== emoji)].slice(0, 16))
+              }
+              onSendSticker={handleSticker}
               contactName={shownChat.name}
               replyingTo={replyingTo}
               editing={editing}

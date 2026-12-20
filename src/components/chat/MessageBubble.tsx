@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import {
   Ban,
   Check,
@@ -20,6 +20,10 @@ import {
 import { cn } from "@/lib/utils";
 import { formatTime, isSticker } from "./format";
 import type { Message } from "./types";
+
+/** How far a message must be dragged to the right before letting go replies to it. */
+const SWIPE_TRIGGER = 56;
+const SWIPE_MAX = 84;
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -111,7 +115,47 @@ export function MessageBubble({
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Touch screens have no hover, so a tap on the message opens its options.
+  // Drag a message to the right to reply (touch and pen; a mouse keeps text selection).
+  const [dragX, setDragX] = useState(0);
+  const drag = useRef<{ id: number; x: number; y: number; active: boolean } | null>(null);
+  const swiped = useRef(false);
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    swiped.current = false;
+    if (deleted || e.pointerType === "mouse") return;
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, active: false };
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.active) {
+      // A mostly vertical move is a scroll, not a swipe.
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        drag.current = null;
+        return;
+      }
+      if (dx < 10) return;
+      d.active = true;
+      swiped.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    const next = Math.min(SWIPE_MAX, Math.max(0, dx - 10));
+    if (next >= SWIPE_TRIGGER && dragX < SWIPE_TRIGGER) navigator.vibrate?.(10);
+    setDragX(next);
+  };
+
+  const endDrag = (reply: boolean) => {
+    const wasActive = drag.current?.active ?? false;
+    drag.current = null;
+    if (reply && wasActive && dragX >= SWIPE_TRIGGER) onReply(message);
+    setDragX(0);
+  };
+
   const openOnTap = (e: MouseEvent<HTMLDivElement>) => {
+    if (swiped.current) return;
     if (!window.matchMedia("(hover: none)").matches) return;
     if ((e.target as Element).closest("button, a, video")) return;
     // The menu is drawn outside the message, yet its taps still bubble up to here.
@@ -283,37 +327,65 @@ export function MessageBubble({
     );
   }
 
+  const progress = Math.min(dragX / SWIPE_TRIGGER, 1);
+
   return (
     <div
-      id={`msg-${message.id}`}
-      data-testid="message"
-      onClick={openOnTap}
-      className={cn(
-        "group/msg flex max-w-[85%] scroll-mt-4 flex-col md:max-w-[65%]",
-        fromMe ? "items-end self-end" : "items-start self-start",
-        showTail ? "mt-3" : "mt-0.5",
-      )}
+      className="relative flex touch-pan-y flex-col"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={() => endDrag(true)}
+      onPointerCancel={() => endDrag(false)}
     >
-      {body}
-      {reactions.length > 0 && (
-        <div className={cn("relative z-10 -mt-1.5 flex flex-wrap gap-1", fromMe ? "mr-2" : "ml-2")}>
-          {reactions.map((r) => (
-            <button
-              key={r.emoji}
-              type="button"
-              onClick={() => onReact(message.id, r.emoji)}
-              aria-label={`${r.emoji} ${r.count}${r.byMe ? ", tap to remove" : ""}`}
-              className={cn(
-                "flex items-center gap-1 rounded-full border bg-surface px-1.5 py-0.5 text-[13px] leading-4.5 shadow-bubble transition-colors hover:bg-field",
-                r.byMe ? "border-primary/70" : "border-canvas",
-              )}
-            >
-              <span>{r.emoji}</span>
-              {r.count > 1 && <span className="text-[11px] text-muted-foreground">{r.count}</span>}
-            </button>
-          ))}
-        </div>
+      {dragX > 0 && (
+        <span
+          aria-hidden
+          style={{ opacity: progress, scale: 0.5 + progress * 0.5 }}
+          className={cn(
+            "absolute top-1/2 left-0 mt-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-full bg-surface",
+            progress >= 1 ? "text-primary" : "text-muted-foreground",
+          )}
+        >
+          <Reply className="size-4.5" />
+        </span>
       )}
+      <div
+        id={`msg-${message.id}`}
+        data-testid="message"
+        onClick={openOnTap}
+        style={dragX > 0 ? { translate: `${dragX}px 0` } : undefined}
+        className={cn(
+          dragX === 0 && "transition-[translate] duration-200 ease-out",
+          "group/msg flex max-w-[85%] scroll-mt-4 flex-col md:max-w-[65%]",
+          fromMe ? "items-end self-end" : "items-start self-start",
+          showTail ? "mt-3" : "mt-0.5",
+        )}
+      >
+        {body}
+        {reactions.length > 0 && (
+          <div
+            className={cn("relative z-10 -mt-1.5 flex flex-wrap gap-1", fromMe ? "mr-2" : "ml-2")}
+          >
+            {reactions.map((r) => (
+              <button
+                key={r.emoji}
+                type="button"
+                onClick={() => onReact(message.id, r.emoji)}
+                aria-label={`${r.emoji} ${r.count}${r.byMe ? ", tap to remove" : ""}`}
+                className={cn(
+                  "flex items-center gap-1 rounded-full border bg-surface px-1.5 py-0.5 text-[13px] leading-4.5 shadow-bubble transition-colors hover:bg-field",
+                  r.byMe ? "border-primary/70" : "border-canvas",
+                )}
+              >
+                <span>{r.emoji}</span>
+                {r.count > 1 && (
+                  <span className="text-[11px] text-muted-foreground">{r.count}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
