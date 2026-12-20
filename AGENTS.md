@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Chat UI
+- `src/components/chat/` is presentation only: data comes in through `ChatUIProps` (`types.ts`) and leaves through its callbacks; no fetching or persistence inside. Why: the owner wires their own data source.
+- `src/routes/index.tsx` and `sample-data.ts` are preview wiring with in-memory sample content, not a data layer.

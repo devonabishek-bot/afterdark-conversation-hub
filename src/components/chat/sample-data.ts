@@ -1,0 +1,110 @@
+import type { Chat, Message } from "./types";
+
+// Preview-only sample content. Replace with real props from your own data source.
+
+const stickerSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'><circle cx='80' cy='80' r='66' fill='#ffd54a' stroke='#fff' stroke-width='8'/><circle cx='58' cy='66' r='9' fill='#3b2f1e'/><circle cx='102' cy='66' r='9' fill='#3b2f1e'/><path d='M48 94c14 26 50 26 64 0z' fill='#3b2f1e'/><path d='M60 104c12 8 28 8 40 0' stroke='#ff6b6b' stroke-width='8' stroke-linecap='round' fill='none'/></svg>`;
+const STICKER_URL = `data:image/svg+xml;utf8,${encodeURIComponent(stickerSvg)}`;
+
+export function createSampleData(): { chats: Chat[]; messages: Message[] } {
+  const at = (day: number, h: number, m: number) => new Date(2026, 11, day, h, m).getTime();
+
+  const chats: Chat[] = [
+    { id: "amma", name: "Amma ❤️", phone: "+94714120455", isOnline: false },
+    { id: "nimal", name: "Nimal Perera", phone: "+94771234567", isOnline: true, unreadCount: 2 },
+    { id: "office", name: "Kasun (Office)", phone: "+94702223344", isOnline: false },
+  ];
+
+  const messages: Message[] = [
+    {
+      id: "a1",
+      chatId: "amma",
+      fromMe: false,
+      timestamp: at(20, 19, 2),
+      text: "Did you eat dinner?",
+    },
+    {
+      id: "a2",
+      chatId: "amma",
+      fromMe: true,
+      timestamp: at(20, 19, 5),
+      text: "Yes, just finished. Rice and curry 😋",
+      status: "read",
+      reactions: [{ emoji: "❤️", count: 1 }],
+    },
+    {
+      id: "a3",
+      chatId: "amma",
+      fromMe: false,
+      timestamp: at(20, 19, 6),
+      text: "Good. Call me when you get home.",
+      edited: true,
+    },
+    {
+      id: "a4",
+      chatId: "amma",
+      fromMe: true,
+      timestamp: at(21, 0, 21),
+      text: "Hii",
+      status: "delivered",
+    },
+    {
+      id: "a5",
+      chatId: "amma",
+      fromMe: true,
+      timestamp: at(21, 0, 22),
+      kind: "sticker",
+      mediaUrl: STICKER_URL,
+      status: "delivered",
+    },
+    { id: "a6", chatId: "amma", fromMe: false, timestamp: at(21, 0, 22), text: "Hello" },
+    {
+      id: "a7",
+      chatId: "amma",
+      fromMe: false,
+      timestamp: at(21, 0, 23),
+      text: "Still awake?",
+      deleted: true,
+    },
+    {
+      id: "a8",
+      chatId: "amma",
+      fromMe: true,
+      timestamp: at(21, 0, 24),
+      text: "I'll call you tomorrow morning 🙂",
+      status: "sent",
+      quoted: { id: "a3", senderName: "Amma ❤️", text: "Good. Call me when you get home." },
+      reactions: [{ emoji: "👍", count: 1, byMe: true }],
+    },
+    {
+      id: "n1",
+      chatId: "nimal",
+      fromMe: false,
+      timestamp: at(20, 16, 40),
+      text: "Machan, match tomorrow?",
+    },
+    {
+      id: "n2",
+      chatId: "nimal",
+      fromMe: false,
+      timestamp: at(20, 16, 41),
+      text: "We need one more player",
+    },
+    {
+      id: "o1",
+      chatId: "office",
+      fromMe: true,
+      timestamp: at(18, 9, 12),
+      text: "Sent the report.",
+      status: "read",
+    },
+    {
+      id: "o2",
+      chatId: "office",
+      fromMe: false,
+      timestamp: at(18, 9, 30),
+      text: "Got it, thanks!",
+    },
+  ];
+
+  return { chats, messages };
+}

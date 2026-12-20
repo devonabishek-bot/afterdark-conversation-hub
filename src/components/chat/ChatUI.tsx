@@ -1,0 +1,252 @@
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { MessagesSquare } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
+import { ChatHeader } from "./ChatHeader";
+import { ChatSidebar } from "./ChatSidebar";
+import { Composer } from "./Composer";
+import { MessageBubble } from "./MessageBubble";
+import { daysAgo, formatDayLabel } from "./format";
+import type { Chat, ChatUIProps, Message } from "./types";
+
+/**
+ * Pins the layout to the visible part of the screen, so the header and the
+ * message bar stay in view when a phone keyboard opens (iOS does not shrink
+ * the page for the keyboard on its own).
+ */
+function useVisibleViewportStyle(): CSSProperties | undefined {
+  const [style, setStyle] = useState<CSSProperties>();
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => {
+      // Leave pinch-zoomed pages alone.
+      if (Math.abs(vv.scale - 1) > 0.01) return setStyle(undefined);
+      setStyle({ height: vv.height, transform: `translateY(${vv.offsetTop}px)` });
+    };
+    sync();
+    vv.addEventListener("resize", sync);
+    vv.addEventListener("scroll", sync);
+    return () => {
+      vv.removeEventListener("resize", sync);
+      vv.removeEventListener("scroll", sync);
+    };
+  }, []);
+
+  return style;
+}
+
+export function ChatUI({
+  chats,
+  activeChatId,
+  messages,
+  seenEnabled = false,
+  onSelectChat,
+  onSendMessage,
+  onSendMedia,
+  onReply,
+  onReact,
+  onEditMessage,
+  onDeleteMessage,
+  onSearchContacts,
+  onStartNewChat,
+  onToggleSeen,
+}: ChatUIProps) {
+  const isMobile = useIsMobile();
+  const viewportStyle = useVisibleViewportStyle();
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+  const lastChatRef = useRef<Chat | null>(null);
+  const [replyingTo, setReplyingTo] = useState<Message | null>(null);
+  const [editing, setEditing] = useState<Message | null>(null);
+
+  const activeChat = chats.find((c) => c.id === activeChatId) ?? null;
+  if (activeChat) lastChatRef.current = activeChat;
+  // On phones keep the thread drawn while it slides away after Back.
+  const shownChat = activeChat ?? (isMobile ? lastChatRef.current : null);
+  const shownChatId = shownChat?.id ?? null;
+
+  const thread = useMemo(
+    () => (shownChatId ? messages.filter((m) => m.chatId === shownChatId) : []),
+    [messages, shownChatId],
+  );
+
+  useEffect(() => {
+    setReplyingTo(null);
+    setEditing(null);
+  }, [activeChatId]);
+
+  // Drop a reply or edit whose message is gone or was deleted meanwhile.
+  useEffect(() => {
+    const alive = (m: Message | null) =>
+      m === null || messages.some((x) => x.id === m.id && !x.deleted);
+    if (!alive(replyingTo)) setReplyingTo(null);
+    if (!alive(editing)) setEditing(null);
+  }, [messages, replyingTo, editing]);
+
+  const lastId = thread.at(-1)?.id;
+  useEffect(() => {
+    const el = scrollerRef.current;
+    stickToBottom.current = true;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [lastId, shownChatId, thread.length]);
+
+  // Stay at the newest message when pictures finish loading or the keyboard opens.
+  useEffect(() => {
+    const el = scrollerRef.current;
+    const content = contentRef.current;
+    if (!el || !content) return;
+    const observer = new ResizeObserver(() => {
+      if (stickToBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [shownChatId]);
+
+  const startReply = (message: Message) => {
+    setEditing(null);
+    setReplyingTo(message);
+    onReply?.(message);
+  };
+
+  const cancelContext = () => {
+    if (replyingTo) onReply?.(null);
+    setReplyingTo(null);
+    setEditing(null);
+  };
+
+  const jumpTo = (messageId: string) => {
+    document
+      .getElementById(`msg-${messageId}`)
+      ?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
+
+  const handleSend = (text: string) => {
+    if (!activeChat) return;
+    if (editing) {
+      if (text !== editing.text) onEditMessage(editing.id, text);
+      setEditing(null);
+      return;
+    }
+    onSendMessage(activeChat.id, text, replyingTo?.id);
+    setReplyingTo(null);
+  };
+
+  const handleAttach = (files: File[]) => {
+    if (!activeChat) return;
+    onSendMedia(activeChat.id, files, replyingTo?.id);
+    setReplyingTo(null);
+  };
+
+  const slide =
+    "transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none";
+
+  return (
+    <div
+      style={viewportStyle}
+      className="fixed inset-x-0 top-0 flex h-dvh overflow-hidden bg-canvas text-foreground"
+    >
+      <aside
+        className={cn(
+          "absolute inset-0 z-10 md:static md:w-[38%] md:max-w-[420px] md:min-w-[300px] md:shrink-0 md:border-r md:border-border",
+          slide,
+          activeChat && "max-md:invisible max-md:-translate-x-1/4",
+        )}
+      >
+        <ChatSidebar
+          chats={chats}
+          activeChatId={activeChatId}
+          onSelectChat={onSelectChat}
+          onSearchContacts={onSearchContacts}
+          onStartNewChat={onStartNewChat}
+        />
+      </aside>
+
+      <section
+        aria-label={shownChat ? `Chat with ${shownChat.name}` : "Chat"}
+        className={cn(
+          "absolute inset-0 z-20 flex min-w-0 flex-col bg-canvas md:static md:flex-1",
+          slide,
+          !activeChat && "max-md:invisible max-md:translate-x-full",
+        )}
+      >
+        {shownChat ? (
+          <>
+            <ChatHeader
+              chat={shownChat}
+              seenEnabled={seenEnabled}
+              onBack={() => onSelectChat(null)}
+              onToggleSeen={onToggleSeen}
+            />
+            <div
+              ref={scrollerRef}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+              }}
+              className="scrollbar-slim bg-doodle min-h-0 flex-1 overflow-y-auto overscroll-contain"
+            >
+              {/* justify-end keeps a short conversation next to the message bar. */}
+              <div
+                ref={contentRef}
+                className="flex min-h-full flex-col justify-end px-3 pt-1 pb-3 md:px-[7%]"
+              >
+                {thread.map((message, i) => {
+                  const prev = thread[i - 1];
+                  const newDay = !prev || daysAgo(prev.timestamp, message.timestamp) !== 0;
+                  return (
+                    <Fragment key={message.id}>
+                      {newDay && (
+                        <div
+                          suppressHydrationWarning
+                          className="mt-3 self-center rounded-lg bg-surface px-3 py-1.5 text-xs text-muted-foreground shadow-bubble"
+                        >
+                          {formatDayLabel(message.timestamp)}
+                        </div>
+                      )}
+                      <MessageBubble
+                        message={message}
+                        showTail={newDay || prev?.fromMe !== message.fromMe}
+                        onReply={startReply}
+                        onReact={onReact}
+                        onEdit={(m) => {
+                          setReplyingTo(null);
+                          setEditing(m);
+                        }}
+                        onDelete={onDeleteMessage}
+                        onJumpTo={jumpTo}
+                      />
+                    </Fragment>
+                  );
+                })}
+              </div>
+            </div>
+            <Composer
+              key={shownChat.id}
+              enterSends={!isMobile}
+              contactName={shownChat.name}
+              replyingTo={replyingTo}
+              editing={editing}
+              onCancelContext={cancelContext}
+              onSend={handleSend}
+              onAttach={handleAttach}
+            />
+          </>
+        ) : (
+          <div className="bg-doodle flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+            <span className="flex size-16 items-center justify-center rounded-full bg-surface text-muted-foreground">
+              <MessagesSquare className="size-7" />
+            </span>
+            <p className="text-lg font-medium text-foreground">Select a chat</p>
+            <p className="max-w-xs text-sm text-muted-foreground">
+              Pick a conversation from the list to read and send messages.
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

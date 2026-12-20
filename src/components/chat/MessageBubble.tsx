@@ -1,0 +1,319 @@
+import { useState, type MouseEvent } from "react";
+import {
+  Ban,
+  Check,
+  CheckCheck,
+  ChevronDown,
+  Clock,
+  FileText,
+  Pencil,
+  Reply,
+  Trash2,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+import { formatTime, isSticker } from "./format";
+import type { Message } from "./types";
+
+const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
+
+interface MessageBubbleProps {
+  message: Message;
+  /** First message of a run from the same sender: draws the corner tail. */
+  showTail: boolean;
+  onReply: (message: Message) => void;
+  onReact: (messageId: string, emoji: string) => void;
+  onEdit: (message: Message) => void;
+  onDelete: (messageId: string) => void;
+  onJumpTo: (messageId: string) => void;
+}
+
+function StatusTicks({ message }: { message: Message }) {
+  if (!message.fromMe || message.deleted) return null;
+  const status = message.status ?? "sent";
+  if (status === "pending") return <Clock aria-label="Sending" className="size-3" />;
+  if (status === "sent") return <Check aria-label="Sent" className="size-3.5" />;
+  return (
+    <CheckCheck
+      aria-label={status === "read" ? "Read" : "Delivered"}
+      className={cn("size-3.5", status === "read" && "text-tick-read")}
+    />
+  );
+}
+
+function Meta({ message, tone }: { message: Message; tone: "bubble" | "overlay" }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 text-[11px] leading-none whitespace-nowrap",
+        tone === "overlay"
+          ? "text-foreground/90"
+          : message.fromMe
+            ? "text-foreground/60"
+            : "text-muted-foreground",
+      )}
+    >
+      {message.deleted ? (
+        <span className="italic">(deleted)</span>
+      ) : message.edited ? (
+        <span className="italic">(edited)</span>
+      ) : null}
+      <time suppressHydrationWarning>{formatTime(message.timestamp)}</time>
+      <StatusTicks message={message} />
+    </span>
+  );
+}
+
+function Tail({ fromMe }: { fromMe: boolean }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 8 13"
+      className={cn(
+        "absolute top-0 h-[13px] w-2",
+        fromMe ? "-right-2 text-bubble-out" : "-left-2 text-bubble-in",
+      )}
+    >
+      <path
+        fill="currentColor"
+        d={
+          fromMe
+            ? "M5.188 0H0v11.193l6.467-8.625C7.526 1.156 6.958 0 5.188 0z"
+            : "M2.812 0H8v11.193L1.533 2.568C.474 1.156 1.042 0 2.812 0z"
+        }
+      />
+    </svg>
+  );
+}
+
+export function MessageBubble({
+  message,
+  showTail,
+  onReply,
+  onReact,
+  onEdit,
+  onDelete,
+  onJumpTo,
+}: MessageBubbleProps) {
+  const { fromMe, deleted } = message;
+  const sticker = isSticker(message) && Boolean(message.mediaUrl);
+  const kind = sticker ? "sticker" : (message.kind ?? "text");
+  const hasMedia = (kind === "image" || kind === "video") && Boolean(message.mediaUrl);
+  const mediaOnly = hasMedia && !message.text;
+  const canEdit = fromMe && !deleted && Boolean(message.text);
+  const reactions = message.reactions?.filter((r) => r.count > 0) ?? [];
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Touch screens have no hover, so a tap on the message opens its options.
+  const openOnTap = (e: MouseEvent<HTMLDivElement>) => {
+    if (!window.matchMedia("(hover: none)").matches) return;
+    if ((e.target as Element).closest("button, a, video")) return;
+    // The menu is drawn outside the message, yet its taps still bubble up to here.
+    if (!e.currentTarget.contains(e.target as Node)) return;
+    setMenuOpen(true);
+  };
+
+  const menu = (
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenuTrigger
+        aria-label="Message options"
+        className={cn(
+          "absolute top-1 right-1 z-10 flex size-6 items-center justify-center rounded-full text-foreground/70 transition-opacity outline-hidden focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring opacity-0 group-hover/msg:opacity-100 data-[state=open]:opacity-100",
+          sticker || mediaOnly
+            ? "bg-canvas/60"
+            : fromMe
+              ? "bg-bubble-out shadow-[0_0_8px_6px_var(--bubble-out)]"
+              : "bg-bubble-in shadow-[0_0_8px_6px_var(--bubble-in)]",
+        )}
+      >
+        <ChevronDown className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={fromMe ? "end" : "start"} className="min-w-44 border-border">
+        {!deleted && (
+          <>
+            <div className="flex items-center justify-between gap-0.5 px-1 py-0.5">
+              {QUICK_REACTIONS.map((emoji) => (
+                <DropdownMenuItem
+                  key={emoji}
+                  aria-label={`React with ${emoji}`}
+                  onSelect={() => onReact(message.id, emoji)}
+                  className="justify-center rounded-full px-1.5 text-lg"
+                >
+                  {emoji}
+                </DropdownMenuItem>
+              ))}
+            </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => onReply(message)}>
+              <Reply className="size-4" /> Reply
+            </DropdownMenuItem>
+          </>
+        )}
+        {canEdit && (
+          <DropdownMenuItem onSelect={() => onEdit(message)}>
+            <Pencil className="size-4" /> Edit
+          </DropdownMenuItem>
+        )}
+        {deleted ? (
+          <DropdownMenuItem disabled>
+            <Ban className="size-4" /> Already deleted
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem
+            onSelect={() => onDelete(message.id)}
+            className="text-destructive focus:text-destructive"
+          >
+            <Trash2 className="size-4" /> Delete
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const quote = message.quoted && (
+    <button
+      type="button"
+      onClick={() => message.quoted && onJumpTo(message.quoted.id)}
+      className="mb-1 flex w-full min-w-40 items-stretch overflow-hidden rounded-md bg-canvas/35 text-left"
+    >
+      <span aria-hidden className="w-1 shrink-0 bg-primary" />
+      <span className="min-w-0 flex-1 px-2 py-1.5">
+        <span className="block truncate text-[12.5px] leading-4 font-medium text-primary">
+          {message.quoted.senderName}
+        </span>
+        <span className="line-clamp-2 text-[13px] leading-4.5 text-foreground/70">
+          {message.quoted.text}
+        </span>
+      </span>
+      {message.quoted.thumbnailUrl && (
+        <img src={message.quoted.thumbnailUrl} alt="" className="size-12 shrink-0 object-cover" />
+      )}
+    </button>
+  );
+
+  const textBlock = (text: string, dim: boolean) => (
+    <p
+      className={cn(
+        "relative px-1 pb-0.5 text-[14.2px] leading-[19px] wrap-anywhere whitespace-pre-wrap",
+        dim && "text-foreground/60 italic",
+      )}
+    >
+      {text}
+      {/* Invisible copy reserves room on the last line; the visible one sits bottom-right. */}
+      <span aria-hidden className="invisible inline-block h-0 pl-2.5 align-bottom">
+        <Meta message={message} tone="bubble" />
+      </span>
+      <span className="absolute right-0 -bottom-0.5">
+        <Meta message={message} tone="bubble" />
+      </span>
+    </p>
+  );
+
+  let body;
+  if (sticker) {
+    body = (
+      <div className={cn("relative flex flex-col gap-1", fromMe ? "items-end" : "items-start")}>
+        {menu}
+        <img
+          src={message.mediaUrl}
+          alt="Sticker"
+          className={cn("size-36 object-contain md:size-40", deleted && "opacity-50")}
+        />
+        <span className="rounded-full bg-canvas/70 px-2 py-1">
+          <Meta message={message} tone="overlay" />
+        </span>
+      </div>
+    );
+  } else {
+    body = (
+      <div
+        className={cn(
+          "relative rounded-lg p-1.5 shadow-bubble",
+          fromMe ? "bg-bubble-out" : "bg-bubble-in",
+          showTail && (fromMe ? "rounded-tr-none" : "rounded-tl-none"),
+        )}
+      >
+        {showTail && <Tail fromMe={fromMe} />}
+        {menu}
+        {quote}
+        {hasMedia && (
+          <div className="relative mb-1 overflow-hidden rounded-md last:mb-0">
+            {kind === "video" ? (
+              <video src={message.mediaUrl} controls className="max-h-80 w-full max-w-xs" />
+            ) : (
+              <img
+                src={message.mediaUrl}
+                alt={message.text ?? "Photo"}
+                className="max-h-80 w-full max-w-xs object-cover"
+              />
+            )}
+            {mediaOnly && (
+              <span className="absolute right-1 bottom-1 rounded-full bg-canvas/70 px-1.5 py-1">
+                <Meta message={message} tone="overlay" />
+              </span>
+            )}
+          </div>
+        )}
+        {kind === "document" && (
+          <div className="mb-1 flex items-center gap-2 rounded-md bg-canvas/35 px-2.5 py-2">
+            <FileText className="size-6 shrink-0 text-muted-foreground" />
+            {message.mediaUrl ? (
+              <a
+                href={message.mediaUrl}
+                download={message.fileName ?? true}
+                className="min-w-0 truncate text-sm underline-offset-2 hover:underline"
+              >
+                {message.fileName ?? "Document"}
+              </a>
+            ) : (
+              <span className="min-w-0 truncate text-sm">{message.fileName ?? "Document"}</span>
+            )}
+          </div>
+        )}
+        {message.text
+          ? textBlock(message.text, Boolean(deleted))
+          : !mediaOnly && textBlock(deleted ? "This message was deleted" : "", Boolean(deleted))}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      id={`msg-${message.id}`}
+      data-testid="message"
+      onClick={openOnTap}
+      className={cn(
+        "group/msg flex max-w-[85%] scroll-mt-4 flex-col md:max-w-[65%]",
+        fromMe ? "items-end self-end" : "items-start self-start",
+        showTail ? "mt-3" : "mt-0.5",
+      )}
+    >
+      {body}
+      {reactions.length > 0 && (
+        <div className={cn("relative z-10 -mt-1.5 flex flex-wrap gap-1", fromMe ? "mr-2" : "ml-2")}>
+          {reactions.map((r) => (
+            <button
+              key={r.emoji}
+              type="button"
+              onClick={() => onReact(message.id, r.emoji)}
+              aria-label={`${r.emoji} ${r.count}${r.byMe ? ", tap to remove" : ""}`}
+              className={cn(
+                "flex items-center gap-1 rounded-full border bg-surface px-1.5 py-0.5 text-[13px] leading-4.5 shadow-bubble transition-colors hover:bg-field",
+                r.byMe ? "border-primary/70" : "border-canvas",
+              )}
+            >
+              <span>{r.emoji}</span>
+              {r.count > 1 && <span className="text-[11px] text-muted-foreground">{r.count}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
