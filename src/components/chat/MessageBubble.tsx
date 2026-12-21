@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import {
   Ban,
   Check,
@@ -24,6 +24,8 @@ import type { Message } from "./types";
 /** How far a message must be dragged to the right before letting go replies to it. */
 const SWIPE_TRIGGER = 56;
 const SWIPE_MAX = 84;
+/** How long a finger must rest on a message before it gets selected. */
+const HOLD_MS = 450;
 
 const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -31,6 +33,9 @@ interface MessageBubbleProps {
   message: Message;
   /** First message of a run from the same sender: draws the corner tail. */
   showTail: boolean;
+  /** Picked with tap and hold: highlighted, with the reaction bar next to it. */
+  selected: boolean;
+  onSelect: (message: Message) => void;
   onReply: (message: Message) => void;
   onReact: (messageId: string, emoji: string) => void;
   onEdit: (message: Message) => void;
@@ -99,6 +104,8 @@ function Tail({ fromMe }: { fromMe: boolean }) {
 export function MessageBubble({
   message,
   showTail,
+  selected,
+  onSelect,
   onReply,
   onReact,
   onEdit,
@@ -114,7 +121,37 @@ export function MessageBubble({
   const reactions = message.reactions?.filter((r) => r.count > 0) ?? [];
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Touch screens have no hover, so a tap on the message opens its options.
+  // Touch screens have no hover: tap and hold selects the message instead.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const held = useRef(false);
+  const touching = useRef(false);
+  const [barBelow, setBarBelow] = useState(false);
+
+  const cancelHold = () => {
+    if (hold.current) clearTimeout(hold.current);
+    hold.current = null;
+  };
+  useEffect(() => cancelHold, []);
+
+  const select = () => {
+    cancelHold();
+    drag.current = null;
+    held.current = true;
+    setDragX(0);
+    navigator.vibrate?.(15);
+    onSelect(message);
+  };
+
+  // Near the top of the list there is no room above the message for the reaction bar.
+  useLayoutEffect(() => {
+    if (!selected) return;
+    const row = rowRef.current;
+    const scroller = row?.closest("[data-chat-scroller]");
+    if (!row || !scroller) return;
+    setBarBelow(row.getBoundingClientRect().top - scroller.getBoundingClientRect().top < 64);
+  }, [selected]);
+
   // Drag a message to the right to reply (touch and pen; a mouse keeps text selection).
   const [dragX, setDragX] = useState(0);
   const drag = useRef<{ id: number; x: number; y: number; active: boolean } | null>(null);
@@ -122,8 +159,12 @@ export function MessageBubble({
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     swiped.current = false;
-    if (deleted || e.pointerType === "mouse") return;
+    held.current = false;
+    touching.current = e.pointerType !== "mouse";
+    if (deleted || !touching.current) return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, active: false };
+    cancelHold();
+    hold.current = setTimeout(select, HOLD_MS);
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -131,6 +172,7 @@ export function MessageBubble({
     if (!d || d.id !== e.pointerId) return;
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) cancelHold();
     if (!d.active) {
       // A mostly vertical move is a scroll, not a swipe.
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
@@ -148,19 +190,11 @@ export function MessageBubble({
   };
 
   const endDrag = (reply: boolean) => {
+    cancelHold();
     const wasActive = drag.current?.active ?? false;
     drag.current = null;
     if (reply && wasActive && dragX >= SWIPE_TRIGGER) onReply(message);
     setDragX(0);
-  };
-
-  const openOnTap = (e: MouseEvent<HTMLDivElement>) => {
-    if (swiped.current) return;
-    if (!window.matchMedia("(hover: none)").matches) return;
-    if ((e.target as Element).closest("button, a, video")) return;
-    // The menu is drawn outside the message, yet its taps still bubble up to here.
-    if (!e.currentTarget.contains(e.target as Node)) return;
-    setMenuOpen(true);
   };
 
   const menu = (
@@ -168,7 +202,7 @@ export function MessageBubble({
       <DropdownMenuTrigger
         aria-label="Message options"
         className={cn(
-          "absolute top-1.5 right-1.5 z-10 flex size-6 items-center justify-center rounded-full text-foreground/70 transition-opacity outline-hidden focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring opacity-0 group-hover/msg:opacity-100 data-[state=open]:opacity-100",
+          "absolute top-1.5 right-1.5 z-10 flex size-6 items-center justify-center rounded-full text-foreground/70 transition-opacity outline-hidden focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring opacity-0 group-hover/msg:opacity-100 [@media(hover:none)]:hidden data-[state=open]:opacity-100",
           sticker || mediaOnly
             ? "bg-canvas/60"
             : fromMe
@@ -331,12 +365,30 @@ export function MessageBubble({
 
   return (
     <div
-      className="relative flex touch-pan-y flex-col"
+      ref={rowRef}
+      data-selected={selected || undefined}
+      className="relative flex touch-pan-y flex-col [@media(hover:none)]:select-none"
       onPointerDown={onPointerDown}
+      onContextMenu={(e) => {
+        // Phones raise their own long-press menu; ours replaces it.
+        if (!touching.current) return;
+        e.preventDefault();
+        if (!held.current && !deleted) select();
+      }}
+      onClickCapture={(e) => {
+        // Lifting the finger after a hold must not count as a tap.
+        if (!held.current) return;
+        held.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       onPointerMove={onPointerMove}
       onPointerUp={() => endDrag(true)}
       onPointerCancel={() => endDrag(false)}
     >
+      {selected && (
+        <span aria-hidden className="absolute inset-y-0 -right-[50vw] -left-[50vw] bg-primary/20" />
+      )}
       {dragX > 0 && (
         <span
           aria-hidden
@@ -352,15 +404,37 @@ export function MessageBubble({
       <div
         id={`msg-${message.id}`}
         data-testid="message"
-        onClick={openOnTap}
         style={dragX > 0 ? { translate: `${dragX}px 0` } : undefined}
         className={cn(
           dragX === 0 && "transition-[translate] duration-200 ease-out",
-          "group/msg flex max-w-[85%] scroll-mt-4 flex-col md:max-w-[65%]",
+          "group/msg relative flex max-w-[85%] scroll-mt-4 flex-col md:max-w-[65%]",
           fromMe ? "items-end self-end" : "items-start self-start",
           showTail ? "mt-3" : "mt-0.5",
         )}
       >
+        {selected && (
+          <div
+            role="group"
+            aria-label="React to message"
+            className={cn(
+              "absolute z-30 flex items-center gap-0.5 rounded-full bg-surface px-1.5 py-1 shadow-lg shadow-black/40 animate-in fade-in zoom-in-90 duration-150",
+              barBelow ? "top-full mt-1.5" : "bottom-full mb-1.5",
+              fromMe ? "right-0 origin-bottom-right" : "left-0 origin-bottom-left",
+            )}
+          >
+            {QUICK_REACTIONS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                aria-label={`React with ${emoji}`}
+                onClick={() => onReact(message.id, emoji)}
+                className="flex size-10 items-center justify-center rounded-full text-[26px] leading-none transition-transform active:scale-125"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
         {body}
         {reactions.length > 0 && (
           <div

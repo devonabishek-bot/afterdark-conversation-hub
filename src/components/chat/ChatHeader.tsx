@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Maximize, Minimize } from "lucide-react";
+import { ArrowLeft, Maximize, Minimize, Pencil, Reply, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatAvatar } from "./ChatAvatar";
 import type { Chat } from "./types";
 
+/** Actions for the message picked with tap and hold; replaces the contact row while set. */
+export interface HeaderSelection {
+  canEdit: boolean;
+  onCancel: () => void;
+  onReply: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
 interface ChatHeaderProps {
   chat: Chat;
+  selection: HeaderSelection | null;
   seenEnabled: boolean;
   onBack: () => void;
   onToggleSeen: (() => void) | undefined;
@@ -14,7 +24,17 @@ interface ChatHeaderProps {
 const iconButton =
   "flex size-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
-export function ChatHeader({ chat, seenEnabled, onBack, onToggleSeen }: ChatHeaderProps) {
+// Sits a little below the top edge on phones, clear of the status bar or notch.
+const bar =
+  "box-content flex h-15 shrink-0 items-center border-b border-border/70 bg-panel pt-[max(env(safe-area-inset-top),0.625rem)] md:pt-0";
+
+export function ChatHeader({
+  chat,
+  selection,
+  seenEnabled,
+  onBack,
+  onToggleSeen,
+}: ChatHeaderProps) {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
@@ -41,8 +61,42 @@ export function ChatHeader({ chat, seenEnabled, onBack, onToggleSeen }: ChatHead
     seenEnabled ? "text-primary" : "text-muted-foreground",
   );
 
+  if (selection) {
+    return (
+      <header className={cn(bar, "gap-1 pr-1.5 pl-1 md:pr-3 md:pl-4")}>
+        <button
+          type="button"
+          onClick={selection.onCancel}
+          aria-label="Cancel selection"
+          className={iconButton}
+        >
+          <ArrowLeft className="size-5" />
+        </button>
+        <p className="min-w-0 flex-1 pl-3 text-xl font-medium text-foreground">
+          1<span className="sr-only"> message selected</span>
+        </p>
+        <button type="button" onClick={selection.onReply} aria-label="Reply" className={iconButton}>
+          <Reply className="size-5" />
+        </button>
+        {selection.canEdit && (
+          <button type="button" onClick={selection.onEdit} aria-label="Edit" className={iconButton}>
+            <Pencil className="size-5" />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={selection.onDelete}
+          aria-label="Delete"
+          className={iconButton}
+        >
+          <Trash2 className="size-5" />
+        </button>
+      </header>
+    );
+  }
+
   return (
-    <header className="flex h-15 shrink-0 items-center gap-1.5 border-b border-border/70 bg-panel pr-1.5 pl-1 md:gap-3 md:pr-3 md:pl-4">
+    <header className={cn(bar, "gap-1.5 pr-1.5 pl-1 md:gap-3 md:pr-3 md:pl-4")}>
       <button
         type="button"
         onClick={onBack}

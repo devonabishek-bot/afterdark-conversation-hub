@@ -97,6 +97,7 @@ export function ChatUI({
   const lastChatRef = useRef<Chat | null>(null);
   const [replyingTo, setReplyingTo] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [recentEmoji, setRecentEmoji] = useState<string[]>([]);
 
   const people = useMemo(
@@ -125,7 +126,21 @@ export function ChatUI({
   useEffect(() => {
     setReplyingTo(null);
     setEditing(null);
+    setSelectedId(null);
   }, [activeChatId]);
+
+  const selected = selectedId
+    ? (thread.find((m) => m.id === selectedId && !m.deleted) ?? null)
+    : null;
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedId]);
 
   // Drop a reply or edit whose message is gone or was deleted meanwhile.
   useEffect(() => {
@@ -233,12 +248,36 @@ export function ChatUI({
           <>
             <ChatHeader
               chat={shownChat}
+              selection={
+                selected
+                  ? {
+                      canEdit: selected.fromMe && Boolean(selected.text),
+                      onCancel: () => setSelectedId(null),
+                      onReply: () => {
+                        startReply(selected);
+                        setSelectedId(null);
+                      },
+                      onEdit: () => {
+                        setReplyingTo(null);
+                        setEditing(selected);
+                        setSelectedId(null);
+                      },
+                      onDelete: () => {
+                        onDeleteMessage(selected.id);
+                        setSelectedId(null);
+                      },
+                    }
+                  : null
+              }
               seenEnabled={seenEnabled}
               onBack={() => onSelectChat(null)}
               onToggleSeen={onToggleSeen}
             />
             <div
               ref={scrollerRef}
+              data-chat-scroller
+              // A tap anywhere in the thread puts the selection away.
+              onClick={() => setSelectedId(null)}
               onScroll={(e) => {
                 const el = e.currentTarget;
                 stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -266,6 +305,8 @@ export function ChatUI({
                       <MessageBubble
                         message={message}
                         showTail={newDay || prev?.fromMe !== message.fromMe}
+                        selected={selected?.id === message.id}
+                        onSelect={(m) => setSelectedId(m.id)}
                         onReply={startReply}
                         onReact={onReact}
                         onEdit={(m) => {
