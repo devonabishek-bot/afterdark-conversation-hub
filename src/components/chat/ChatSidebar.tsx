@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, MessageSquarePlus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatAvatar } from "./ChatAvatar";
+import { FullscreenButton } from "./FullscreenButton";
 import { formatListTime } from "./format";
 import type { Chat, Contact } from "./types";
 
@@ -143,8 +144,10 @@ export function ChatSidebar({
 
   return (
     <div className="relative flex h-full flex-col bg-panel">
-      <div className="flex h-16 shrink-0 items-center px-4">
-        <h1 className="text-[26px] font-bold tracking-tight text-foreground">Chats</h1>
+      <div className="flex h-16 shrink-0 items-center justify-between pr-2 pl-4">
+        <h1 className="text-[26px] font-bold tracking-tight text-foreground">WhatsApp</h1>
+        {/* On wide screens an open chat already shows this button in its header. */}
+        <FullscreenButton className={cn(activeChatId && "md:hidden")} />
       </div>
 
       <div className="shrink-0 px-3 pb-3">

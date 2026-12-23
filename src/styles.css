@@ -80,6 +80,7 @@
   --color-bubble-out: var(--bubble-out);
   --color-tick-read: var(--tick-read);
   --color-chip: var(--chip);
+  --color-send: var(--send);
   --shadow-bubble: 0 1px 0.5px oklch(0 0 0 / 0.25);
   --font-sans: "Segoe UI", "Helvetica Neue", Helvetica, Roboto, Arial, sans-serif;
 }
@@ -96,6 +97,8 @@
   --bubble-out: oklch(0.3770 0.0699 163.42);
   --chip: oklch(0.2047 0.0121 237.38);
   --tick-read: oklch(0.7549 0.1170 229.73);
+  /* WhatsApp's light green (#25D366) */
+  --send: oklch(0.7610 0.2015 149.74);
   --background: var(--canvas);
   --foreground: oklch(0.9789 0.0029 264.54);
   --card: var(--surface);

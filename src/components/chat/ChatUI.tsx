@@ -26,18 +26,19 @@ function useVisibleViewportStyle(): CSSProperties | undefined {
     const vv = window.visualViewport;
     const keyboard = (navigator as Navigator & { virtualKeyboard?: VirtualKeyboardLike })
       .virtualKeyboard;
-    // Ask the browser to report the keyboard's size instead of pushing the page
-    // up, which also covers fullscreen, where the screen is not resized at all.
-    if (keyboard) keyboard.overlaysContent = true;
-
     const sync = () => {
       const keyboardHeight = keyboard?.boundingRect.height ?? 0;
       // Leave pinch-zoomed pages alone.
       const zoomed = vv ? Math.abs(vv.scale - 1) > 0.01 : false;
       if (zoomed || (!vv && keyboardHeight === 0)) return setStyle(undefined);
-      const visible = vv ? vv.height : window.innerHeight;
+      // The smaller of the two, so a keyboard reported both ways counts once.
+      const visible = Math.min(
+        vv?.height ?? window.innerHeight,
+        window.innerHeight - keyboardHeight,
+      );
       setStyle({
-        height: Math.max(visible - keyboardHeight, 200),
+        // Low floor: a landscape keyboard leaves little room for header and message bar.
+        height: Math.max(visible, 120),
         transform: `translateY(${vv?.offsetTop ?? 0}px)`,
       });
     };
@@ -46,24 +47,43 @@ function useVisibleViewportStyle(): CSSProperties | undefined {
       if (window.scrollY !== 0 || window.scrollX !== 0) window.scrollTo(0, 0);
     };
 
+    // Normally the browser shrinks the page for the keyboard by itself (see the
+    // viewport meta tag). In fullscreen it may not, so only then ask it to report
+    // the keyboard's size and fit the layout above it here.
+    const onFullscreen = () => {
+      if (keyboard) keyboard.overlaysContent = Boolean(document.fullscreenElement);
+      sync();
+    };
+    // Some phones report the keyboard late or without an event: measure again.
+    let timers: number[] = [];
+    const resync = () => {
+      timers.forEach(window.clearTimeout);
+      timers = [100, 350, 700].map((delay) => window.setTimeout(sync, delay));
+    };
+
     const root = document.documentElement;
     const previousOverflow = root.style.overflow;
     root.style.overflow = "hidden";
-    sync();
+    onFullscreen();
+    document.addEventListener("focusin", resync);
+    document.addEventListener("focusout", resync);
     vv?.addEventListener("resize", sync);
     vv?.addEventListener("scroll", sync);
     keyboard?.addEventListener("geometrychange", sync);
     window.addEventListener("resize", sync);
     window.addEventListener("scroll", pinPage);
-    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("fullscreenchange", onFullscreen);
     return () => {
       root.style.overflow = previousOverflow;
+      timers.forEach(window.clearTimeout);
+      document.removeEventListener("focusin", resync);
+      document.removeEventListener("focusout", resync);
       vv?.removeEventListener("resize", sync);
       vv?.removeEventListener("scroll", sync);
       keyboard?.removeEventListener("geometrychange", sync);
       window.removeEventListener("resize", sync);
       window.removeEventListener("scroll", pinPage);
-      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("fullscreenchange", onFullscreen);
     };
   }, []);
 

@@ -229,10 +229,7 @@ export function Composer({
           disabled={!canSend}
           // Keep the keyboard open on phones when the button is tapped.
           onPointerDown={(e) => e.preventDefault()}
-          className={cn(
-            "flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-bubble transition-[filter,transform] active:scale-95",
-            !canSend && "brightness-75 saturate-50",
-          )}
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-send text-primary-foreground shadow-bubble transition-transform active:scale-95"
         >
           <SendHorizontal className="size-5.5" />
         </button>

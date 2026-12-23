@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { ArrowLeft, Maximize, Minimize, Pencil, Reply, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Reply, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatAvatar } from "./ChatAvatar";
+import { FullscreenButton } from "./FullscreenButton";
 import type { Chat } from "./types";
 
 /** Actions for the message picked with tap and hold; replaces the contact row while set. */
@@ -35,26 +35,6 @@ export function ChatHeader({
   onBack,
   onToggleSeen,
 }: ChatHeaderProps) {
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  useEffect(() => {
-    const sync = () => setIsFullscreen(Boolean(document.fullscreenElement));
-    sync();
-    document.addEventListener("fullscreenchange", sync);
-    return () => document.removeEventListener("fullscreenchange", sync);
-  }, []);
-
-  const toggleFullscreen = () => {
-    // Some phone browsers (iPhone Safari) have no page fullscreen at all.
-    const root = document.documentElement as Partial<HTMLElement>;
-    const request = document.fullscreenElement
-      ? document.exitFullscreen()
-      : root.requestFullscreen?.call(document.documentElement);
-    request?.catch(() => {
-      // The browser refused (unsupported or blocked); the button simply does nothing.
-    });
-  };
-
   const seenLabel = `Seen: ${seenEnabled ? "ON" : "OFF"}`;
   const pillClass = cn(
     "shrink-0 rounded-full bg-surface px-2.5 py-1.5 text-[11px] leading-none font-medium tracking-wide",
@@ -134,14 +114,7 @@ export function ChatHeader({
       ) : (
         <span className={pillClass}>{seenLabel}</span>
       )}
-      <button
-        type="button"
-        onClick={toggleFullscreen}
-        aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-        className={iconButton}
-      >
-        {isFullscreen ? <Minimize className="size-4.5" /> : <Maximize className="size-4.5" />}
-      </button>
+      <FullscreenButton />
     </header>
   );
 }
