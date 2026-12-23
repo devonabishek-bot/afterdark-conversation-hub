@@ -5,8 +5,6 @@ import { messageSnippet } from "@/components/chat/format";
 import { createSampleData, SAMPLE_CONTACTS, SAMPLE_STICKERS } from "@/components/chat/sample-data";
 import type { Chat, Message, MessageKind } from "@/components/chat/types";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -31,13 +29,10 @@ function kindOf(file: File): MessageKind {
   if (file.type === "image/webp") return "sticker";
   if (file.type.startsWith("image/")) return "image";
   if (file.type.startsWith("video/")) return "video";
+  if (file.type.startsWith("audio/")) return "audio";
   return "document";
 }
 
-/**
- * Preview wiring only: keeps sample chats in component state so every prop and
- * handler of <ChatUI /> can be tried. Swap these handlers for your own.
- */
 function Index() {
   const [sample] = useState(createSampleData);
   const [chats, setChats] = useState<Chat[]>(sample.chats);
@@ -51,7 +46,12 @@ function Index() {
       chats.map((chat) => {
         const last = messages.filter((m) => m.chatId === chat.id).at(-1);
         return last
-          ? { ...chat, lastMessage: messageSnippet(last), lastMessageAt: last.timestamp }
+          ? {
+              ...chat,
+              lastMessage: messageSnippet(last),
+              lastMessageAt: last.timestamp,
+              lastStatus: last.fromMe ? last.status : undefined,
+            }
           : chat;
       }),
     [chats, messages],
@@ -108,6 +108,16 @@ function Index() {
           })),
         )
       }
+      onSendVoiceNote={(chatId, blob, duration, replyToId) =>
+        append(chatId, replyToId, [
+          {
+            kind: "audio",
+            mediaUrl: URL.createObjectURL(blob),
+            duration,
+            fileName: `voice-${Date.now()}.ogg`,
+          },
+        ])
+      }
       onReact={(id, emoji) =>
         patch(id, (m) => {
           const reactions = m.reactions ?? [];
@@ -135,6 +145,9 @@ function Index() {
       onSendSticker={(chatId, sticker, replyToId) =>
         append(chatId, replyToId, [{ kind: "sticker", mediaUrl: sticker.url }])
       }
+      onSaveSticker={(stickerUrl, messageId) => {
+        console.info("[favorite-stickers] save", { stickerUrl, messageId });
+      }}
       onStartNewChat={(phone) => {
         const existing = chats.find((c) => c.phone === phone);
         const id = existing?.id ?? `new-${nextId.current++}`;

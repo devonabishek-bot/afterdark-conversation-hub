@@ -1,4 +1,4 @@
-export type MessageKind = "text" | "image" | "sticker" | "video" | "document";
+export type MessageKind = "text" | "image" | "sticker" | "video" | "document" | "audio";
 export type MessageStatus = "pending" | "sent" | "delivered" | "read";
 
 export interface Reaction {
@@ -30,6 +30,10 @@ export interface Message {
   deleted?: boolean;
   quoted?: QuotedMessage;
   reactions?: Reaction[];
+  /** True when 24-hour view-once / ephemeral media is gone. */
+  mediaExpired?: boolean;
+  /** Voice-note duration in seconds. */
+  duration?: number;
 }
 
 export interface Chat {
@@ -41,6 +45,12 @@ export interface Chat {
   lastMessage?: string;
   lastMessageAt?: number;
   unreadCount?: number;
+  /** Last outbound message delivery state for list ticks. */
+  lastStatus?: MessageStatus;
+  /** True when this chat is pinned. */
+  pinned?: boolean;
+  /** True when this is a group chat. */
+  isGroup?: boolean;
 }
 
 export interface Contact {
@@ -56,6 +66,8 @@ export interface Sticker {
   url: string;
   label?: string;
 }
+
+export type BottomTab = "chats" | "contacts" | "settings" | "profile";
 
 export interface ChatUIProps {
   chats: Chat[];
@@ -80,4 +92,14 @@ export interface ChatUIProps {
   stickers?: Sticker[];
   onSendSticker?: (chatId: string, sticker: Sticker, replyToId?: string) => void;
   onToggleSeen?: () => void;
+  /**
+   * Save an incoming sticker to a local favorite-stickers store.
+   * Wire to your backend / filesystem endpoint as needed.
+   */
+  onSaveSticker?: (stickerUrl: string, messageId: string) => void;
+  /**
+   * Voice note ready for Baileys `ptt: true`.
+   * Emits the recorded blob and duration in seconds.
+   */
+  onSendVoiceNote?: (chatId: string, blob: Blob, duration: number, replyToId?: string) => void;
 }

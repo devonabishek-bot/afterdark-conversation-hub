@@ -24,9 +24,9 @@ interface ChatHeaderProps {
 const iconButton =
   "flex size-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring";
 
-// Sits a little below the top edge on phones, clear of the status bar or notch.
+// Taller header matching native WhatsApp proportions; preserves safe-area inset.
 const bar =
-  "box-content flex h-15 shrink-0 items-center border-b border-border/70 bg-panel pt-[max(env(safe-area-inset-top),0.625rem)] md:pt-0";
+  "box-content flex h-[3.75rem] shrink-0 items-center border-b border-border/70 bg-panel pt-[max(env(safe-area-inset-top),0.75rem)] md:pt-0";
 
 export function ChatHeader({
   chat,
@@ -40,6 +40,10 @@ export function ChatHeader({
     "shrink-0 rounded-full bg-surface px-2.5 py-1.5 text-[11px] leading-none font-medium tracking-wide",
     seenEnabled ? "text-primary" : "text-muted-foreground",
   );
+
+  // Ghost mode: always show unavailable presence (Offline / Ghost Mode).
+  const presenceLabel = chat.isOnline ? "Offline" : "Ghost Mode";
+  const presenceDot = "bg-muted-foreground/60";
 
   if (selection) {
     return (
@@ -92,14 +96,8 @@ export function ChatHeader({
         </h2>
         <p className="flex items-center gap-1.5 text-[11.5px] leading-4 text-muted-foreground md:text-xs">
           <span className="truncate">{chat.phone}</span>
-          <span
-            aria-hidden
-            className={cn(
-              "size-1.5 shrink-0 rounded-full",
-              chat.isOnline ? "bg-primary" : "bg-muted-foreground/60",
-            )}
-          />
-          <span className="shrink-0">{chat.isOnline ? "Online" : "Offline"}</span>
+          <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", presenceDot)} />
+          <span className="shrink-0">{presenceLabel}</span>
         </p>
       </div>
       {onToggleSeen ? (

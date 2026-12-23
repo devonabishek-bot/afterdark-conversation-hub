@@ -32,9 +32,30 @@ export function createSampleData(): { chats: Chat[]; messages: Message[] } {
   const at = (day: number, h: number, m: number) => new Date(2026, 11, day, h, m).getTime();
 
   const chats: Chat[] = [
-    { id: "amma", name: "Amma ❤️", phone: "+94714120455", isOnline: false },
-    { id: "nimal", name: "Nimal Perera", phone: "+94771234567", isOnline: true, unreadCount: 2 },
+    {
+      id: "amma",
+      name: "Amma ❤️",
+      phone: "+94714120455",
+      isOnline: false,
+      pinned: true,
+      lastStatus: "delivered",
+    },
+    {
+      id: "nimal",
+      name: "Nimal Perera",
+      phone: "+94771234567",
+      isOnline: true,
+      unreadCount: 2,
+    },
     { id: "office", name: "Kasun (Office)", phone: "+94702223344", isOnline: false },
+    {
+      id: "family",
+      name: "Family Group",
+      phone: "group:family",
+      isOnline: false,
+      isGroup: true,
+      lastMessage: "Photo",
+    },
   ];
 
   const messages: Message[] = [
@@ -79,6 +100,14 @@ export function createSampleData(): { chats: Chat[]; messages: Message[] } {
       mediaUrl: STICKER_URL,
       status: "delivered",
     },
+    {
+      id: "a5b",
+      chatId: "amma",
+      fromMe: false,
+      timestamp: at(21, 0, 22),
+      kind: "sticker",
+      mediaUrl: STICKER_URL,
+    },
     { id: "a6", chatId: "amma", fromMe: false, timestamp: at(21, 0, 22), text: "Hello" },
     {
       id: "a7",
@@ -97,6 +126,14 @@ export function createSampleData(): { chats: Chat[]; messages: Message[] } {
       status: "sent",
       quoted: { id: "a3", senderName: "Amma ❤️", text: "Good. Call me when you get home." },
       reactions: [{ emoji: "👍", count: 1, byMe: true }],
+    },
+    {
+      id: "a9",
+      chatId: "amma",
+      fromMe: false,
+      timestamp: at(21, 1, 10),
+      kind: "image",
+      mediaExpired: true,
     },
     {
       id: "n1",
@@ -126,6 +163,15 @@ export function createSampleData(): { chats: Chat[]; messages: Message[] } {
       fromMe: false,
       timestamp: at(18, 9, 30),
       text: "Got it, thanks!",
+    },
+    {
+      id: "f1",
+      chatId: "family",
+      fromMe: false,
+      timestamp: at(21, 12, 0),
+      kind: "image",
+      mediaUrl: "https://picsum.photos/seed/family/400/300",
+      text: "Weekend picnic!",
     },
   ];
 
