@@ -2,8 +2,15 @@ import { useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChatUI } from "@/components/chat/ChatUI";
 import { messageSnippet } from "@/components/chat/format";
-import { createSampleData, SAMPLE_CONTACTS, SAMPLE_STICKERS } from "@/components/chat/sample-data";
-import type { Chat, Message, MessageKind } from "@/components/chat/types";
+import {
+  createSampleData,
+  SAMPLE_AVATARS,
+  SAMPLE_CONTACTS,
+  SAMPLE_GROUP_MEMBERS,
+  SAMPLE_GROUPS,
+  SAMPLE_STICKERS,
+} from "@/components/chat/sample-data";
+import type { Chat, Group, GroupMember, Message, MessageKind } from "@/components/chat/types";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,6 +47,8 @@ function Index() {
   const [activeChatId, setActiveChatId] = useState<string | null>("amma");
   const [seenEnabled, setSeenEnabled] = useState(false);
   const nextId = useRef(1);
+  const [groups, setGroups] = useState<Group[]>(SAMPLE_GROUPS);
+  const [groupMembers, setGroupMembers] = useState<Record<string, GroupMember[]>>({});
 
   const chatsWithPreview = useMemo(
     () =>
@@ -72,7 +81,7 @@ function Index() {
           ? {
               quoted: {
                 id: replied.id,
-                senderName: replied.fromMe ? "You" : chatName,
+                senderName: replied.fromMe ? "You" : (replied.senderName ?? chatName),
                 text: messageSnippet(replied),
               },
             }
@@ -142,6 +151,33 @@ function Index() {
       onSearchContacts={() => {}}
       contacts={SAMPLE_CONTACTS}
       stickers={SAMPLE_STICKERS}
+      groups={groups}
+      // Preview only: the sample list has nothing new to fetch.
+      onRefreshGroups={() => {}}
+      onToggleGroup={(groupId, enabled) =>
+        setGroups((prev) => prev.map((g) => (g.id === groupId ? { ...g, enabled } : g)))
+      }
+      onClearDisabledGroupCache={() =>
+        setGroupMembers((prev) =>
+          Object.fromEntries(
+            Object.entries(prev).filter(([id]) => groups.some((g) => g.id === id && g.enabled)),
+          ),
+        )
+      }
+      groupMembers={groupMembers}
+      onLoadGroupMembers={(groupId) =>
+        setGroupMembers((prev) =>
+          prev[groupId] ? prev : { ...prev, [groupId]: SAMPLE_GROUP_MEMBERS[groupId] ?? [] },
+        )
+      }
+      onLoadMemberAvatar={(groupId, memberId) =>
+        setGroupMembers((prev) => ({
+          ...prev,
+          [groupId]: (prev[groupId] ?? []).map((m) =>
+            m.id === memberId ? { ...m, avatarUrl: SAMPLE_AVATARS[memberId] ?? null } : m,
+          ),
+        }))
+      }
       onSendSticker={(chatId, sticker, replyToId) =>
         append(chatId, replyToId, [{ kind: "sticker", mediaUrl: sticker.url }])
       }

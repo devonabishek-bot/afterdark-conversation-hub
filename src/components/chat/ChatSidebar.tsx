@@ -4,10 +4,14 @@ import { cn } from "@/lib/utils";
 import { ChatAvatar } from "./ChatAvatar";
 import { FullscreenButton } from "./FullscreenButton";
 import { formatListTime } from "./format";
+import type { ChatFilter } from "./groups";
 import type { Chat, Contact } from "./types";
 
 interface ChatSidebarProps {
+  /** Already narrowed to the chosen filter. */
   chats: Chat[];
+  filter: ChatFilter;
+  onFilterChange: (filter: ChatFilter) => void;
   contacts: Contact[];
   activeChatId: string | null;
   onSelectChat: (chatId: string) => void;
@@ -15,8 +19,15 @@ interface ChatSidebarProps {
   onStartNewChat: (phone: string) => void;
 }
 
+const FILTERS: { id: ChatFilter; label: string }[] = [
+  { id: "dms", label: "DMs" },
+  { id: "groups", label: "Approved Groups" },
+];
+
 export function ChatSidebar({
   chats,
+  filter,
+  onFilterChange,
   contacts,
   activeChatId,
   onSelectChat,
@@ -41,6 +52,7 @@ export function ChatSidebar({
     const trimmed = value.trim();
     if (!trimmed) return;
     onStartNewChat(trimmed);
+    onFilterChange("dms");
     setContactQuery("");
     setNewChatOpen(false);
     updateQuery("");
@@ -174,6 +186,20 @@ export function ChatSidebar({
         </label>
       </div>
 
+      <div role="group" aria-label="Chat filter" className="flex shrink-0 gap-2 px-3 pb-2">
+        {FILTERS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onFilterChange(id)}
+            aria-pressed={filter === id}
+            className="rounded-full bg-field px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors aria-pressed:bg-primary/20 aria-pressed:text-primary"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       <ul className="scrollbar-slim min-h-0 flex-1 overflow-y-auto overscroll-contain pb-24">
         {visible.map((chat) => (
           <li key={chat.id}>
@@ -201,7 +227,7 @@ export function ChatSidebar({
                   {chat.lastMessageAt ? formatListTime(chat.lastMessageAt) : ""}
                 </span>
                 <span className="truncate text-[15px] leading-5 text-muted-foreground">
-                  {chat.lastMessage ?? chat.phone}
+                  {chat.lastMessage ?? (chat.isGroup ? "No messages yet" : chat.phone)}
                 </span>
                 {chat.unreadCount ? (
                   <span className="flex h-5 min-w-5 items-center justify-center justify-self-end rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
@@ -216,8 +242,14 @@ export function ChatSidebar({
         ))}
         {visible.length === 0 && (
           <li className="px-6 py-10 text-center text-sm text-muted-foreground">
-            <p>{q ? "No chats found" : "No chats yet"}</p>
-            {q && (
+            <p>
+              {q
+                ? "No chats found"
+                : filter === "groups"
+                  ? "No approved groups yet. Approve one in Settings."
+                  : "No chats yet"}
+            </p>
+            {q && filter === "dms" && (
               <button
                 type="button"
                 onClick={() => startChat(query)}

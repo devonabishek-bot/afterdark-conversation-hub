@@ -45,8 +45,15 @@ export function isSticker(message: Message): boolean {
   return !message.text && /\.webp(\?|#|$)/i.test(message.mediaUrl ?? "");
 }
 
+export function viewOnceLabel(message: Message): string {
+  if (message.kind === "video") return "Video";
+  if (message.kind === "audio") return "Voice message";
+  return "Photo";
+}
+
 /** One-line description of a message, for reply previews and the chat list. */
 export function messageSnippet(message: Message): string {
+  if (message.viewOnce && !message.deleted) return `① ${viewOnceLabel(message)}`;
   if (message.text) return message.text;
   if (isSticker(message)) return "Sticker";
   if (message.kind === "image") return "Photo";

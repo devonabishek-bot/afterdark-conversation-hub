@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Reply, Trash2 } from "lucide-react";
+import { ArrowLeft, Info, Pencil, Reply, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatAvatar } from "./ChatAvatar";
 import { FullscreenButton } from "./FullscreenButton";
@@ -11,10 +11,13 @@ export interface HeaderSelection {
   onReply: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  /** Set for your own group messages. */
+  onInfo: (() => void) | null;
 }
 
 interface ChatHeaderProps {
   chat: Chat;
+  memberCount: number | undefined;
   selection: HeaderSelection | null;
   seenEnabled: boolean;
   onBack: () => void;
@@ -30,6 +33,7 @@ const bar =
 
 export function ChatHeader({
   chat,
+  memberCount,
   selection,
   seenEnabled,
   onBack,
@@ -62,6 +66,11 @@ export function ChatHeader({
         <button type="button" onClick={selection.onReply} aria-label="Reply" className={iconButton}>
           <Reply className="size-5" />
         </button>
+        {selection.onInfo && (
+          <button type="button" onClick={selection.onInfo} aria-label="Info" className={iconButton}>
+            <Info className="size-5" />
+          </button>
+        )}
         {selection.canEdit && (
           <button type="button" onClick={selection.onEdit} aria-label="Edit" className={iconButton}>
             <Pencil className="size-5" />
@@ -95,9 +104,15 @@ export function ChatHeader({
           {chat.name}
         </h2>
         <p className="flex items-center gap-1.5 text-[11.5px] leading-4 text-muted-foreground md:text-xs">
-          <span className="truncate">{chat.phone}</span>
-          <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", presenceDot)} />
-          <span className="shrink-0">{presenceLabel}</span>
+          {chat.isGroup ? (
+            <span className="truncate">{memberCount ? `${memberCount} members` : "Group"}</span>
+          ) : (
+            <>
+              <span className="truncate">{chat.phone}</span>
+              <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", presenceDot)} />
+              <span className="shrink-0">{presenceLabel}</span>
+            </>
+          )}
         </p>
       </div>
       {onToggleSeen ? (

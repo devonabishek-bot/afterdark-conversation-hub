@@ -1,4 +1,4 @@
-import type { Chat, Contact, Message, Sticker } from "./types";
+import type { Chat, Contact, Group, GroupMember, Message, Sticker } from "./types";
 
 // Preview-only sample content. Replace with real props from your own data source.
 
@@ -28,6 +28,41 @@ export const SAMPLE_CONTACTS: Contact[] = [
   { id: "c-malli", name: "Malli", phone: "+94773334455", about: "School" },
 ];
 
+const FAMILY = "120363000000000001@g.us";
+const CRICKET = "120363000000000002@g.us";
+const BATCH = "120363000000000003@g.us";
+
+export const SAMPLE_GROUPS: Group[] = [
+  { id: FAMILY, name: "Family Group", memberCount: 4, enabled: true },
+  { id: CRICKET, name: "Sunday Cricket", memberCount: 3, enabled: false },
+  { id: BATCH, name: "Batch of 2018", memberCount: 3, enabled: false },
+];
+
+export const SAMPLE_GROUP_MEMBERS: Record<string, GroupMember[]> = {
+  [FAMILY]: [
+    { id: "94714120455@s.whatsapp.net", pushName: "Amma ❤️", role: "superadmin" },
+    { id: "94712345678@s.whatsapp.net", pushName: "Thaththa", role: "admin" },
+    { id: "94773334455@s.whatsapp.net", pushName: "Nangi" },
+    { id: "184467230011223@lid" },
+  ],
+  [CRICKET]: [
+    { id: "94771234567@s.whatsapp.net", pushName: "Nimal Perera", role: "superadmin" },
+    { id: "94718887766@s.whatsapp.net", pushName: "Ruwan Silva" },
+    { id: "94761112233@s.whatsapp.net" },
+  ],
+  [BATCH]: [
+    { id: "94765550101@s.whatsapp.net", pushName: "Dilani Fernando", role: "superadmin" },
+    { id: "94759990022@s.whatsapp.net", pushName: "Sanduni", role: "admin" },
+    { id: "99120045500871@lid" },
+  ],
+};
+
+/** Members without an entry here have no profile picture. */
+export const SAMPLE_AVATARS: Record<string, string> = {
+  "94714120455@s.whatsapp.net": emojiSticker("🌺"),
+  "94771234567@s.whatsapp.net": emojiSticker("🏏"),
+};
+
 export function createSampleData(): { chats: Chat[]; messages: Message[] } {
   const at = (day: number, h: number, m: number) => new Date(2026, 11, day, h, m).getTime();
 
@@ -48,14 +83,7 @@ export function createSampleData(): { chats: Chat[]; messages: Message[] } {
       unreadCount: 2,
     },
     { id: "office", name: "Kasun (Office)", phone: "+94702223344", isOnline: false },
-    {
-      id: "family",
-      name: "Family Group",
-      phone: "group:family",
-      isOnline: false,
-      isGroup: true,
-      lastMessage: "Photo",
-    },
+    ...SAMPLE_GROUPS.map((g): Chat => ({ id: g.id, name: g.name, phone: g.id, isGroup: true })),
   ];
 
   const messages: Message[] = [
@@ -166,12 +194,57 @@ export function createSampleData(): { chats: Chat[]; messages: Message[] } {
     },
     {
       id: "f1",
-      chatId: "family",
+      chatId: FAMILY,
       fromMe: false,
+      senderName: "Nangi",
       timestamp: at(21, 12, 0),
       kind: "image",
       mediaUrl: "https://picsum.photos/seed/family/400/300",
       text: "Weekend picnic!",
+    },
+    {
+      id: "f2",
+      chatId: FAMILY,
+      fromMe: true,
+      timestamp: at(21, 12, 5),
+      text: "I'll bring the drinks",
+      status: "delivered",
+      receipts: [
+        {
+          participantId: "94714120455@s.whatsapp.net",
+          name: "Amma ❤️",
+          deliveredAt: at(21, 12, 5),
+          readAt: at(21, 12, 9),
+        },
+        {
+          participantId: "94712345678@s.whatsapp.net",
+          name: "Thaththa",
+          deliveredAt: at(21, 12, 6),
+        },
+        { participantId: "184467230011223@lid", name: "184467230011223@lid" },
+      ],
+    },
+    {
+      id: "f3",
+      chatId: FAMILY,
+      fromMe: true,
+      timestamp: at(21, 12, 7),
+      kind: "image",
+      viewOnce: true,
+      status: "delivered",
+      receipts: [
+        {
+          participantId: "94773334455@s.whatsapp.net",
+          name: "Nangi",
+          deliveredAt: at(21, 12, 7),
+          readAt: at(21, 12, 30),
+        },
+        {
+          participantId: "94714120455@s.whatsapp.net",
+          name: "Amma ❤️",
+          deliveredAt: at(21, 12, 8),
+        },
+      ],
     },
   ];
 

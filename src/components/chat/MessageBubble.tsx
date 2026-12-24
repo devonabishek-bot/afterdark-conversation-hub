@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
 import {
   Ban,
   Check,
@@ -6,6 +13,7 @@ import {
   ChevronDown,
   Clock,
   FileText,
+  Info,
   Pencil,
   Reply,
   Trash2,
@@ -18,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { formatTime, isSticker } from "./format";
+import { formatTime, isSticker, viewOnceLabel } from "./format";
 import type { Message } from "./types";
 
 /** How far a message must be dragged to the right before letting go replies to it. */
@@ -41,6 +49,8 @@ interface MessageBubbleProps {
   onEdit: (message: Message) => void;
   onDelete: (messageId: string) => void;
   onJumpTo: (messageId: string) => void;
+  /** Set for your own group messages: opens the Info panel. */
+  onInfo: ((message: Message) => void) | undefined;
 }
 
 function StatusTicks({ message }: { message: Message }) {
@@ -111,11 +121,13 @@ export function MessageBubble({
   onEdit,
   onDelete,
   onJumpTo,
+  onInfo,
 }: MessageBubbleProps) {
   const { fromMe, deleted } = message;
-  const sticker = isSticker(message) && Boolean(message.mediaUrl);
+  const viewOnce = Boolean(message.viewOnce) && !deleted;
+  const sticker = !viewOnce && isSticker(message) && Boolean(message.mediaUrl);
   const kind = sticker ? "sticker" : (message.kind ?? "text");
-  const hasMedia = (kind === "image" || kind === "video") && Boolean(message.mediaUrl);
+  const hasMedia = !viewOnce && (kind === "image" || kind === "video") && Boolean(message.mediaUrl);
   const mediaOnly = hasMedia && !message.text;
   const canEdit = fromMe && !deleted && Boolean(message.text);
   const reactions = message.reactions?.filter((r) => r.count > 0) ?? [];
@@ -231,6 +243,11 @@ export function MessageBubble({
             <DropdownMenuItem onSelect={() => onReply(message)}>
               <Reply className="size-4" /> Reply
             </DropdownMenuItem>
+            {onInfo && (
+              <DropdownMenuItem onSelect={() => onInfo(message)}>
+                <Info className="size-4" /> Info
+              </DropdownMenuItem>
+            )}
           </>
         )}
         {canEdit && (
@@ -275,7 +292,7 @@ export function MessageBubble({
     </button>
   );
 
-  const textBlock = (text: string, dim: boolean) => (
+  const textBlock = (text: ReactNode, dim: boolean) => (
     <p
       className={cn(
         "relative px-1.5 pb-0.5 text-base leading-[22px] wrap-anywhere whitespace-pre-wrap md:text-[14.5px] md:leading-5",
@@ -319,6 +336,11 @@ export function MessageBubble({
       >
         {showTail && <Tail fromMe={fromMe} />}
         {menu}
+        {!fromMe && message.senderName && (
+          <p className="truncate px-1.5 pr-8 text-sm leading-5 font-medium text-primary">
+            {message.senderName}
+          </p>
+        )}
         {quote}
         {hasMedia && (
           <div className="relative mb-1 overflow-hidden rounded-xl last:mb-0">
@@ -338,7 +360,7 @@ export function MessageBubble({
             )}
           </div>
         )}
-        {kind === "document" && (
+        {kind === "document" && !viewOnce && (
           <div className="mb-1 flex items-center gap-2 rounded-xl bg-canvas/25 px-2.5 py-2">
             <FileText className="size-6 shrink-0 text-muted-foreground" />
             {message.mediaUrl ? (
@@ -354,9 +376,23 @@ export function MessageBubble({
             )}
           </div>
         )}
-        {message.text
-          ? textBlock(message.text, Boolean(deleted))
-          : !mediaOnly && textBlock(deleted ? "This message was deleted" : "", Boolean(deleted))}
+        {viewOnce
+          ? textBlock(
+              <>
+                <span
+                  aria-label="View once"
+                  role="img"
+                  className="mr-1.5 inline-flex size-4.5 items-center justify-center rounded-full border-[1.5px] border-current align-[-3px] text-[10px] font-bold"
+                >
+                  1
+                </span>
+                {viewOnceLabel(message)}
+              </>,
+              false,
+            )
+          : message.text
+            ? textBlock(message.text, Boolean(deleted))
+            : !mediaOnly && textBlock(deleted ? "This message was deleted" : "", Boolean(deleted))}
       </div>
     );
   }

@@ -2,12 +2,19 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } fr
 import { MessagesSquare } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { BottomNav } from "./BottomNav";
 import { ChatHeader } from "./ChatHeader";
 import { ChatSidebar } from "./ChatSidebar";
 import { Composer } from "./Composer";
+import { ContactsView } from "./ContactsView";
 import { MessageBubble } from "./MessageBubble";
+import { MessageInfoPanel } from "./MessageInfoPanel";
+import { SettingsView } from "./SettingsView";
 import { daysAgo, formatDayLabel } from "./format";
-import type { Chat, ChatUIProps, Message, Sticker } from "./types";
+import { inboxChats, type ChatFilter } from "./groups";
+import type { BottomTab, Chat, ChatUIProps, Message, Sticker } from "./types";
+
+const noop = () => {};
 
 /**
  * Pins the layout to the visible part of the screen, so the header and the
@@ -108,6 +115,13 @@ export function ChatUI({
   contacts,
   stickers,
   onSendSticker,
+  groups = [],
+  onRefreshGroups = noop,
+  onToggleGroup = noop,
+  onClearDisabledGroupCache = noop,
+  groupMembers = {},
+  onLoadGroupMembers = noop,
+  onLoadMemberAvatar = noop,
 }: ChatUIProps) {
   const isMobile = useIsMobile();
   const viewportStyle = useVisibleViewportStyle();
@@ -119,20 +133,29 @@ export function ChatUI({
   const [editing, setEditing] = useState<Message | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [recentEmoji, setRecentEmoji] = useState<string[]>([]);
+  const [tab, setTab] = useState<BottomTab>("chats");
+  const [filter, setFilter] = useState<ChatFilter>("dms");
+  const [infoId, setInfoId] = useState<string | null>(null);
 
   const people = useMemo(
     () =>
       contacts ??
-      chats.map((c) => ({
-        id: c.id,
-        name: c.name,
-        phone: c.phone,
-        ...(c.avatarUrl ? { avatarUrl: c.avatarUrl } : {}),
-      })),
+      chats
+        .filter((c) => !c.isGroup)
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          phone: c.phone,
+          ...(c.avatarUrl ? { avatarUrl: c.avatarUrl } : {}),
+        })),
     [contacts, chats],
   );
 
-  const activeChat = chats.find((c) => c.id === activeChatId) ?? null;
+  // A group that isn't approved can't be open either.
+  const activeChat =
+    [...inboxChats(chats, groups, "dms"), ...inboxChats(chats, groups, "groups")].find(
+      (c) => c.id === activeChatId,
+    ) ?? null;
   if (activeChat) lastChatRef.current = activeChat;
   // On phones keep the thread drawn while it slides away after Back.
   const shownChat = activeChat ?? (isMobile ? lastChatRef.current : null);
@@ -147,6 +170,7 @@ export function ChatUI({
     setReplyingTo(null);
     setEditing(null);
     setSelectedId(null);
+    setInfoId(null);
   }, [activeChatId]);
 
   const selected = selectedId
@@ -161,6 +185,9 @@ export function ChatUI({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [selectedId]);
+
+  const canShowInfo = (m: Message) => Boolean(shownChat?.isGroup) && m.fromMe && !m.deleted;
+  const infoMessage = thread.find((m) => m.id === infoId && canShowInfo(m)) ?? null;
 
   // Drop a reply or edit whose message is gone or was deleted meanwhile.
   useEffect(() => {
@@ -241,25 +268,46 @@ export function ChatUI({
     >
       <aside
         className={cn(
-          "absolute inset-0 z-10 md:static md:w-[38%] md:max-w-[420px] md:min-w-[300px] md:shrink-0 md:border-r md:border-border",
+          "absolute inset-0 z-10 flex flex-col bg-panel md:static md:w-[38%] md:max-w-[420px] md:min-w-[300px] md:shrink-0 md:border-r md:border-border",
           slide,
           activeChat && "max-md:invisible max-md:-translate-x-1/4",
         )}
       >
-        <ChatSidebar
-          chats={chats}
-          contacts={people}
-          activeChatId={activeChatId}
-          onSelectChat={onSelectChat}
-          onSearchContacts={onSearchContacts}
-          onStartNewChat={onStartNewChat}
-        />
+        <div className="min-h-0 flex-1">
+          {tab === "chats" ? (
+            <ChatSidebar
+              chats={inboxChats(chats, groups, filter)}
+              filter={filter}
+              onFilterChange={setFilter}
+              contacts={people}
+              activeChatId={activeChatId}
+              onSelectChat={onSelectChat}
+              onSearchContacts={onSearchContacts}
+              onStartNewChat={onStartNewChat}
+            />
+          ) : tab === "contacts" ? (
+            <ContactsView
+              groups={groups}
+              groupMembers={groupMembers}
+              onLoadGroupMembers={onLoadGroupMembers}
+              onLoadMemberAvatar={onLoadMemberAvatar}
+            />
+          ) : (
+            <SettingsView
+              groups={groups}
+              onRefreshGroups={onRefreshGroups}
+              onToggleGroup={onToggleGroup}
+              onClearDisabledGroupCache={onClearDisabledGroupCache}
+            />
+          )}
+        </div>
+        <BottomNav active={tab} onChange={setTab} />
       </aside>
 
       <section
         aria-label={shownChat ? `Chat with ${shownChat.name}` : "Chat"}
         className={cn(
-          "bg-doodle absolute inset-0 z-20 flex min-w-0 flex-col md:static md:flex-1",
+          "bg-doodle absolute inset-0 z-20 flex min-w-0 flex-col md:relative md:flex-1",
           slide,
           !activeChat && "max-md:invisible max-md:translate-x-full",
         )}
@@ -268,6 +316,7 @@ export function ChatUI({
           <>
             <ChatHeader
               chat={shownChat}
+              memberCount={groups.find((g) => g.id === shownChat.id)?.memberCount}
               selection={
                 selected
                   ? {
@@ -286,6 +335,12 @@ export function ChatUI({
                         onDeleteMessage(selected.id);
                         setSelectedId(null);
                       },
+                      onInfo: canShowInfo(selected)
+                        ? () => {
+                            setInfoId(selected.id);
+                            setSelectedId(null);
+                          }
+                        : null,
                     }
                   : null
               }
@@ -324,7 +379,11 @@ export function ChatUI({
                       )}
                       <MessageBubble
                         message={message}
-                        showTail={newDay || prev?.fromMe !== message.fromMe}
+                        showTail={
+                          newDay ||
+                          prev?.fromMe !== message.fromMe ||
+                          prev?.senderName !== message.senderName
+                        }
                         selected={selected?.id === message.id}
                         onSelect={(m) => setSelectedId(m.id)}
                         onReply={startReply}
@@ -335,6 +394,7 @@ export function ChatUI({
                         }}
                         onDelete={onDeleteMessage}
                         onJumpTo={jumpTo}
+                        onInfo={canShowInfo(message) ? (m) => setInfoId(m.id) : undefined}
                       />
                     </Fragment>
                   );
@@ -350,13 +410,16 @@ export function ChatUI({
                 setRecentEmoji((prev) => [emoji, ...prev.filter((e) => e !== emoji)].slice(0, 16))
               }
               onSendSticker={handleSticker}
-              contactName={shownChat.name}
+              contactName={replyingTo?.senderName ?? shownChat.name}
               replyingTo={replyingTo}
               editing={editing}
               onCancelContext={cancelContext}
               onSend={handleSend}
               onAttach={handleAttach}
             />
+            {infoMessage && (
+              <MessageInfoPanel message={infoMessage} onClose={() => setInfoId(null)} />
+            )}
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">

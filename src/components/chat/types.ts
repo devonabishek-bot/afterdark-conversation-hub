@@ -34,6 +34,39 @@ export interface Message {
   mediaExpired?: boolean;
   /** Voice-note duration in seconds. */
   duration?: number;
+  /** Who sent an incoming group message. */
+  senderName?: string;
+  /** Sent as view once: shown as a "1" chip, never as the media itself. */
+  viewOnce?: boolean;
+  /** Per-participant times for an outgoing group message (the Info panel). */
+  receipts?: MessageReceipt[];
+}
+
+export interface MessageReceipt {
+  participantId: string;
+  name: string;
+  /** Milliseconds since epoch. */
+  deliveredAt?: number;
+  /** Read, or opened for view-once. Milliseconds since epoch. */
+  readAt?: number;
+}
+
+export interface Group {
+  /** Group JID (`...@g.us`); the matching chat uses the same id. */
+  id: string;
+  name: string;
+  memberCount?: number;
+  /** True when approved: only these show up in the inbox. */
+  enabled: boolean;
+}
+
+export interface GroupMember {
+  /** JID or `@lid`. */
+  id: string;
+  pushName?: string;
+  role?: "admin" | "superadmin";
+  /** Not set: not looked up yet. `null`: looked up, none found. */
+  avatarUrl?: string | null;
 }
 
 export interface Chat {
@@ -46,7 +79,7 @@ export interface Chat {
   lastMessageAt?: number;
   unreadCount?: number;
   /** Last outbound message delivery state for list ticks. */
-  lastStatus?: MessageStatus;
+  lastStatus?: MessageStatus | undefined;
   /** True when this chat is pinned. */
   pinned?: boolean;
   /** True when this is a group chat. */
@@ -102,4 +135,16 @@ export interface ChatUIProps {
    * Emits the recorded blob and duration in seconds.
    */
   onSendVoiceNote?: (chatId: string, blob: Blob, duration: number, replyToId?: string) => void;
+  /** Every group on the account. Group chats appear only while their group is enabled. */
+  groups?: Group[];
+  /** "Refresh Group List" was tapped: fetch the list once. */
+  onRefreshGroups?: () => void | Promise<void>;
+  onToggleGroup?: (groupId: string, enabled: boolean) => void | Promise<void>;
+  onClearDisabledGroupCache?: () => void | Promise<void>;
+  /** Members keyed by group id; a missing key means not loaded yet. */
+  groupMembers?: Record<string, GroupMember[]>;
+  /** A group's Members view was opened. Cache briefly on your side. */
+  onLoadGroupMembers?: (groupId: string) => void | Promise<void>;
+  /** "Load DP?" was tapped. Set the member's `avatarUrl` to the picture, or `null`. */
+  onLoadMemberAvatar?: (groupId: string, memberId: string) => void | Promise<void>;
 }
